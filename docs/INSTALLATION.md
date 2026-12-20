@@ -12,7 +12,7 @@
 ### Ein-Befehl-Installation (CMD)
 
 ```bat
-curl -fsSL https://raw.githubusercontent.com/Max11954/Vexora-Explorer/main/install.bat -o install.bat && install.bat
+curl -fsSL https://raw.githubusercontent.com/Max11954/Vexora-Explorer/main/install.bat -o install.bat && .\install.bat
 ```
 
 Ablauf:
@@ -54,7 +54,7 @@ Ablauf:
 ### Ein-Befehl-Deinstallation (CMD)
 
 ```bat
-curl -fsSL https://raw.githubusercontent.com/Max11954/Vexora-Explorer/main/uninstall.bat -o uninstall.bat && uninstall.bat
+curl -fsSL https://raw.githubusercontent.com/Max11954/Vexora-Explorer/main/uninstall.bat -o uninstall.bat && .\uninstall.bat
 ```
 
 Oder: Windows-Einstellungen → Apps → Installierte Apps → Vexora Explorer → Deinstallieren. Oder `uninstall.bat` im Installationsordner ausführen (fragt nach Bestätigung).

@@ -9,7 +9,7 @@ Vexora Explorer ist ein eigenständiger, schlanker Datei-Explorer für Windows 1
 Öffnen Sie die **Eingabeaufforderung (CMD)** und führen Sie diese eine Zeile aus:
 
 ```bat
-curl -fsSL https://raw.githubusercontent.com/Max11954/Vexora-Explorer/main/install.bat -o install.bat && install.bat
+curl -fsSL https://raw.githubusercontent.com/Max11954/Vexora-Explorer/main/install.bat -o install.bat && .\install.bat
 ```
 
 Der Installer lädt das neueste Release von GitHub, prüft die SHA-256-Prüfsumme und installiert Vexora Explorer für den aktuellen Benutzer nach `%LOCALAPPDATA%\Programs\Vexora Explorer`. Anschließend wird die App gestartet. Es werden keine Administratorrechte benötigt.
@@ -23,7 +23,7 @@ Der Installer lädt das neueste Release von GitHub, prüft die SHA-256-Prüfsumm
 ## Deinstallation (ein Befehl in CMD)
 
 ```bat
-curl -fsSL https://raw.githubusercontent.com/Max11954/Vexora-Explorer/main/uninstall.bat -o uninstall.bat && uninstall.bat
+curl -fsSL https://raw.githubusercontent.com/Max11954/Vexora-Explorer/main/uninstall.bat -o uninstall.bat && .\uninstall.bat
 ```
 
 Alternativ: Windows-Einstellungen → Apps → Installierte Apps → **Vexora Explorer** → Deinstallieren, oder `uninstall.bat` im Installationsordner ausführen. Der Deinstaller beendet laufende Instanzen, entfernt Programm, Verknüpfungen, Registry-Einträge sowie lokale Einstellungen und Update-Zwischenspeicher. Mit `-KeepSettings` bleiben die Einstellungen erhalten, mit `-Silent` läuft die Deinstallation ohne Rückfragen.
