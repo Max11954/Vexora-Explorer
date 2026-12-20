@@ -40,6 +40,8 @@ Ersetzt werden die Datei-Explorer-Aufrufe des angemeldeten Benutzers. Geschriebe
 
 Zusätzlich wird bei `Directory\shell` und `Drive\shell` der Standardbefehl auf `open` gesetzt und bei allen Befehlen `DelegateExecute` geleert, damit Windows nicht den Explorer-Handler aufruft. Der Desktop, die Taskleiste, Systemdialoge, „Öffnen mit“ und der Papierkorb bleiben beim Windows Explorer. Windows aktualisiert die Zuordnungen sofort (`SHChangeNotify`).
 
+**Windows+E auf Windows 11 26H2:** Neuere Windows-11-Builds (ab 26H2, Build 26300) schicken Windows+E direkt an den Windows Explorer und umgehen dabei den `opennewwindow`-Eintrag. Solange die Explorer-Ersetzung aktiv ist, fängt die App Windows+E daher zusätzlich per Tastatur-Hook ab und öffnet ein neues Vexora-Fenster mit „Dieser PC“. Der Hook ist nur aktiv, wenn Vexora Explorer läuft (Fenster oder Hintergrundstart `--tray` über den Autostart).
+
 ### Alles wieder rückgängig machen (derselbe Befehl)
 
 Geben Sie den Installationsbefehl einfach noch einmal ein. Das Skript erkennt die vorhandene Installation und schaltet in den Wiederherstellungsmodus:

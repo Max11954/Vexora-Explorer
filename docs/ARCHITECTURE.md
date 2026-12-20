@@ -32,6 +32,8 @@ src/VexoraExplorer/
     ShellService.cs        Standardprogramm öffnen, „Öffnen mit“, Papierkorb, Laufwerke
     UpdateService.cs       GitHub-Updateprüfung, Download, SHA-256, Entpacken, Updater-Start
     UpdateWatcher.cs       periodische Hintergrundprüfung, meldet jede neue Version genau einmal
+    WinEHotkey.cs          Low-Level-Tastatur-Hook für Windows+E (Windows 11 26H2 umgeht den opennewwindow-Eintrag); öffnet Vexora mit „Dieser PC“, abgesichert gegen Mehrfachauslösung bei mehreren Instanzen
+    ExplorerIntegration.cs prüft lesend, ob die Explorer-Ersetzung aktiv ist (steuert den Win+E-Hook)
     TrayIcon.cs            Infobereich-Symbol (WinForms NotifyIcon) mit Menü und Windows-Benachrichtigung
     ThemeManager.cs        Laufzeitwechsel Dunkel/Hell/Akzent
     AppLog.cs              lokales Protokoll (nur Datei, keine Telemetrie)
@@ -77,6 +79,7 @@ Der Test-Runner liegt getrennt unter `tests/VexoraExplorer.Tests` (Konsolen-EXE,
 - `scripts/install.ps1` ist ein Umschalter: Ist Vexora Explorer bereits installiert, wird der Explorer wiederhergestellt und die App entfernt (Einstellungen bleiben); sonst wird installiert und der Explorer ersetzt.
 - `scripts/explorer-replacement.ps1` enthält die gemeinsame Logik für Explorer-Ersetzung und Wiederherstellung: Sicherung des Originalzustands als JSON, Schreiben der `HKCU\Software\Classes`-Werte (Folder, Directory, Drive, CLSID für „Dieser PC“ und Windows+E), `SHChangeNotify` und das exakte Zurückschreiben bzw. Entfernen selbst angelegter Schlüssel.
 - `scripts/apply-update.ps1` wird mit der App ausgeliefert und tauscht nach dem Beenden die Dateien aus.
+- Windows+E: Auf Windows 11 26H2 (Build 26300) schickt Windows Win+E direkt an den Explorer und umgeht den `opennewwindow`-Eintrag. `WinEHotkey` (`WH_KEYBOARD_LL`) fängt Win+E deshalb in jeder laufenden Vexora-Instanz ab, solange `ExplorerIntegration.IsReplacementActive()` wahr ist, schluckt das Loslassen der Windows-Taste (damit das Startmenü nicht aufgeht) und startet ein neues Vexora-Fenster mit „Dieser PC“. Eine Sperrdatei in `%TEMP%` stellt sicher, dass bei mehreren Instanzen nur ein Fenster aufgeht. Auf älteren Builds bleibt der Registry-Eintrag als Rückfallweg.
 - Automatische Updates: `UpdateWatcher` prüft im Hintergrund (ca. 8 s nach Start, danach alle 6 h) und meldet eine neue Version genau einmal. `App` zeigt die Meldung per `TrayIcon` (WinForms-`NotifyIcon`, Balloon-Tip = Windows-Benachrichtigung) und öffnet bei Klick den Update-Dialog. Der Autostart `--tray` startet die App ohne Fenster im Infobereich.
 - `App.xaml` nutzt `ShutdownMode=OnExplicitShutdown`: Im normalen Modus beendet das Schließen des Hauptfensters die App, im Hintergrundmodus läuft sie mit Infobereich-Symbol weiter, bis „Beenden“ gewählt wird.
 
