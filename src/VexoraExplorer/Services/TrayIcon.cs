@@ -55,8 +55,16 @@ public sealed class TrayIcon : IDisposable
     /// <summary>Zeigt eine Windows-Benachrichtigung: Update verfügbar, Explorer öffnen, was neu ist.</summary>
     public void ShowUpdateNotification(UpdateInfo info)
     {
-        if (_disposed) return;
         var (title, body) = ReleaseNotes.BuildNotification(info);
+        ShowBalloon(title, body);
+    }
+
+    /// <summary>Zeigt eine allgemeine Windows-Benachrichtigung über das Infobereich-Symbol.</summary>
+    public void ShowInfo(string title, string body) => ShowBalloon(title, body);
+
+    private void ShowBalloon(string title, string body)
+    {
+        if (_disposed) return;
         try
         {
             _notifyIcon.ShowBalloonTip(15000, title, body, ToolTipIcon.Info);

@@ -19,6 +19,7 @@ public partial class App : Application
     private UpdateWatcher? _watcher;
     private TrayIcon? _tray;
     private WinEHotkey? _winEHotkey;
+    private ExplorerTakeover? _takeover;
     private Window? _mainWindow;
 
     /// <summary>Startet mit "--tray" ohne Fenster im Infobereich, z. B. für Update-Hinweise nach der Anmeldung.</summary>
@@ -79,6 +80,20 @@ public partial class App : Application
                     _winEHotkey.Dispose();
                     _winEHotkey = null;
                 }
+
+                // Neue Windows-Explorer-Fenster (Taskleisten-Symbol, Verknüpfungen, Sonderfälle) übernehmen:
+                // Explorer-Fenster schließen und denselben Ort in Vexora Explorer öffnen.
+                _takeover = new ExplorerTakeover(argument => OpenNewWindow(argument, "Explorer-Übernahme"), Dispatcher);
+                if (_takeover.Start())
+                {
+                    AppLog.Write("Explorer-Übernahme aktiv (neue Explorer-Fenster werden zu Vexora Explorer).");
+                }
+                else
+                {
+                    AppLog.Write("Explorer-Übernahme konnte nicht gestartet werden.");
+                    _takeover.Dispose();
+                    _takeover = null;
+                }
             }
 
             if (_trayMode)
@@ -107,6 +122,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        try { _takeover?.Dispose(); } catch (Exception) { }
         try { _winEHotkey?.Dispose(); } catch (Exception) { }
         try { _watcher?.Dispose(); } catch (Exception) { }
         try { _tray?.Dispose(); } catch (Exception) { }
@@ -147,7 +163,39 @@ public partial class App : Application
     private void OnMainWindowClosed(object? sender, EventArgs e)
     {
         if (ReferenceEquals(_mainWindow, sender)) _mainWindow = null;
-        if (!_trayMode) ExitApplication();
+        if (_trayMode) return;
+
+        // Solange Vexora Explorer den Windows Explorer ersetzt, läuft die App nach dem Schließen des Fensters
+        // im Hintergrund weiter: Windows+E und die Übernahme neuer Explorer-Fenster bleiben so immer aktiv.
+        // Beenden lässt sich Vexora Explorer über das Symbol im Infobereich.
+        if (ExplorerIntegration.IsReplacementActive() && !HasOtherVexoraInstance())
+        {
+            _trayMode = true;
+            AppLog.Write("Fenster geschlossen. Vexora Explorer läuft im Hintergrund weiter (Windows+E und Explorer-Ersatz bleiben aktiv).");
+            _tray?.ShowInfo("Vexora Explorer", "Vexora Explorer läuft im Hintergrund weiter. Windows+E und der Explorer-Ersatz bleiben aktiv. Beenden über das Symbol im Infobereich.");
+            return;
+        }
+
+        ExitApplication();
+    }
+
+    private static bool HasOtherVexoraInstance()
+    {
+        try
+        {
+            var current = Environment.ProcessId;
+            foreach (var process in System.Diagnostics.Process.GetProcessesByName("VexoraExplorer"))
+            {
+                using (process)
+                {
+                    if (process.Id != current) return true;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
+        {
+        }
+        return false;
     }
 
     private void OpenUpdatesFromTray()
@@ -157,7 +205,10 @@ public partial class App : Application
     }
 
     /// <summary>Öffnet ein neues Vexora-Fenster mit der Ansicht „Dieser PC“ (für Windows+E).</summary>
-    private void OpenThisPcWindow()
+    private void OpenThisPcWindow() => OpenNewWindow("Dieser PC", "Windows+E");
+
+    /// <summary>Startet ein neues Vexora-Explorer-Fenster für den angegebenen Ort (Pfad oder „Dieser PC“).</summary>
+    private void OpenNewWindow(string argument, string context)
     {
         try
         {
@@ -168,17 +219,17 @@ public partial class App : Application
             }
             if (!File.Exists(exe))
             {
-                AppLog.Write("Windows+E: VexoraExplorer.exe wurde nicht gefunden.");
+                AppLog.Write(context + ": VexoraExplorer.exe wurde nicht gefunden.");
                 return;
             }
             var startInfo = new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe) ?? AppContext.BaseDirectory };
-            startInfo.ArgumentList.Add("Dieser PC");
+            startInfo.ArgumentList.Add(argument);
             System.Diagnostics.Process.Start(startInfo)?.Dispose();
-            AppLog.Write("Windows+E: Vexora Explorer (Dieser PC) geöffnet.");
+            AppLog.Write($"{context}: Vexora Explorer geöffnet ({argument}).");
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
         {
-            AppLog.Write("Windows+E: Start fehlgeschlagen: " + ex.Message);
+            AppLog.Write(context + ": Start fehlgeschlagen: " + ex.Message);
         }
     }
 
@@ -192,6 +243,7 @@ public partial class App : Application
     {
         if (_shuttingDown) return;
         _shuttingDown = true;
+        try { _takeover?.Dispose(); } catch (Exception) { }
         try { _winEHotkey?.Dispose(); } catch (Exception) { }
         try { _watcher?.Dispose(); } catch (Exception) { }
         try { _tray?.Dispose(); } catch (Exception) { }

@@ -35,6 +35,7 @@ internal static class Program
             await TestUpdateService(root);
             TestReleaseNotes();
             await TestUpdateWatcher(root);
+            TestExplorerTakeover();
         }
         catch (Exception ex)
         {
@@ -148,6 +149,26 @@ internal static class Program
         CheckThrows<FileOperationException>(() => SpecialPaths.Resolve("   "), "Resolve: leerer Pfad wirft");
         Check(SpecialPaths.GetQuickAccess().Count == 6, "Schnellzugriff enthält 6 Ordner");
         Check(!SpecialPaths.IsPseudoPath(root) && SpecialPaths.IsPseudoPath(SpecialPaths.Network), "Pseudo-Pfaderkennung");
+    }
+
+    // ------------------------------------------------------------------
+    private static void TestExplorerTakeover()
+    {
+        Section("ExplorerTakeover");
+        Check(ExplorerTakeover.MapLocationToArgument("file:///C:/Users/finnw/Desktop/", "Desktop") == @"C:\Users\finnw\Desktop", "file-URL wird zu lokalem Ordnerpfad");
+        Check(ExplorerTakeover.MapLocationToArgument("file:///C:/", "Lokaler Datenträger") == @"C:\", "file-URL Laufwerkswurzel bleibt Wurzel");
+        Check(ExplorerTakeover.MapLocationToArgument("file://server/share/", "share") == @"\\server\share", "UNC-file-URL wird zu Netzlaufwerkspfad");
+        Check(ExplorerTakeover.MapLocationToArgument("::{20D04FE0-3AEA-1069-A2D8-08002B30309D}", "Dieser PC") == "Dieser PC", "Dieser-PC-CLSID wird zu Dieser PC");
+        Check(ExplorerTakeover.MapLocationToArgument("shell:MyComputerFolder", "Dieser PC") == "Dieser PC", "shell:MyComputerFolder wird zu Dieser PC");
+        Check(ExplorerTakeover.MapLocationToArgument("shell:Home", "Start") == "Dieser PC", "Windows-11-Start (Home) wird zu Dieser PC");
+        Check(ExplorerTakeover.MapLocationToArgument("::{52205fd8-5dfb-447d-801a-d0b52f2e83e1}", "") == "Dieser PC", "Windows+E-CLSID wird zu Dieser PC");
+        Check(ExplorerTakeover.MapLocationToArgument("", "Dieser PC") == "Dieser PC", "leere URL mit Name Dieser PC wird zu Dieser PC");
+        Check(ExplorerTakeover.MapLocationToArgument("shell:RecycleBinFolder", "Papierkorb") is null, "Papierkorb bleibt beim Windows Explorer");
+        Check(ExplorerTakeover.MapLocationToArgument("::{645FF040-5081-101B-9F08-00AA002F954E}", "Papierkorb") is null, "Papierkorb-CLSID wird nicht übernommen");
+        Check(ExplorerTakeover.MapLocationToArgument("shell:ControlPanelFolder", "Systemsteuerung") is null, "Systemsteuerung bleibt beim Windows Explorer");
+        Check(ExplorerTakeover.MapLocationToArgument("::{26EE0668-A00A-44D7-99A5-9E74C3F0D3A2}", "Systemsteuerung") is null, "Systemsteuerungs-CLSID wird nicht übernommen");
+        Check(ExplorerTakeover.MapLocationToArgument("https://example.com/", "Beispiel") is null, "Web-Adressen werden nicht übernommen");
+        Check(ExplorerTakeover.MapLocationToArgument(null, null) is null, "leere Angaben werden nicht übernommen");
     }
 
     // ------------------------------------------------------------------
