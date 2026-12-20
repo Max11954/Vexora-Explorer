@@ -4,6 +4,8 @@
 
 - Der Installationsbefehl macht Vexora Explorer zum Datei-Explorer des Benutzerkontos: Ordner, Laufwerke, „Dieser PC“ und Windows+E (Taskleisten-Symbol) öffnen Vexora Explorer statt dem Windows Explorer
 - Windows+E öffnet auch auf Windows 11 26H2 Vexora Explorer („Dieser PC“): Dort schickt Windows Win+E direkt an den Explorer und umgeht den Registry-Eintrag, deshalb fängt die App Win+E zusätzlich per Tastatur-Hook ab, solange die Explorer-Ersetzung aktiv ist
+- **Haupt-Explorer ohne offenes Fenster:** Schließt man das letzte Vexora-Fenster, läuft Vexora Explorer im Infobereich weiter (Hinweis-Benachrichtigung). Windows+E und der Explorer-Ersatz bleiben dadurch aktiv. Beenden über das Symbol im Infobereich (Rechtsklick → Beenden); nach der Anmeldung startet der Hintergrundbetrieb über den Autostart
+- **Explorer-Übernahme:** Öffnet Windows trotzdem ein Explorer-Fenster (angeheftetes Taskleisten-Symbol, Verknüpfungen, `explorer.exe <Ordner>`), wird es geschlossen und Vexora Explorer öffnet denselben Ordner. Start/„Dieser PC“ wird zu „Dieser PC“; Papierkorb, Systemsteuerung und andere Sonderorte bleiben beim Windows Explorer
 - Der bisherige Registry-Zustand wird vorher gesichert; der normale Windows Explorer wird bei erneutem Ausführen des Installationsbefehls (oder über den Deinstaller) exakt wiederhergestellt
 - Keine Administratorrechte nötig, keine Änderungen an Systemdateien; Desktop, Taskleiste, Systemdialoge, „Öffnen mit“ und Papierkorb bleiben beim Windows Explorer
 - Beim Öffnen mehrerer Ordner (Mehrfachauswahl im Explorer) startet Vexora Explorer mit dem ersten Ordner

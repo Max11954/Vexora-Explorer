@@ -1,5 +1,13 @@
 # Änderungsverlauf
 
+## 1.2.0 – 2026-12-20
+
+### Neu
+
+- **Vexora Explorer ist der Haupt-Explorer von Windows:** Windows+E, Taskleisten-Symbol, Verknüpfungen und „Dieser PC“ öffnen Vexora Explorer – auch wenn gerade kein Vexora-Fenster offen ist.
+- **Hintergrundbetrieb nach Fensterschluss:** Schließt man das letzte Vexora-Fenster, läuft Vexora Explorer im Infobereich weiter (mit Hinweis-Benachrichtigung), solange der Windows Explorer ersetzt ist. So bleiben Windows+E und die Explorer-Übernahme immer aktiv; beenden über das Symbol im Infobereich (Rechtsklick → Beenden).
+- **Explorer-Übernahme:** Öffnet Windows trotzdem ein Explorer-Fenster (angeheftetes Taskleisten-Symbol, Verknüpfungen, `explorer.exe <Ordner>`), wird es geschlossen und Vexora Explorer öffnet denselben Ordner. „Dieser PC“/Start wird zu „Dieser PC“; Papierkorb, Systemsteuerung und andere Sonderorte bleiben beim Windows Explorer.
+
 ## 1.1.3 – 2026-12-20
 
 ### Fehlerbehebung
