@@ -615,7 +615,7 @@
                                 </Button>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                     <Button Style="{StaticResource IconButtonStyle}" Width="28" Height="28" FontSize="12" Content="&#xE895;" Command="{Binding CheckUpdatesCommand}" ToolTip="Nach Updates suchen" />
-                                    <TextBlock Text="v1.0.0" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="4,0,4,0" />
+                                    <TextBlock x:Name="VersionBadgeText" Text="v1.1.2" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="4,0,4,0" />
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -1009,7 +1009,7 @@
                         <TextBlock FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center">
                             <Run Text="Sortiert nach " /><Run Text="{Binding ActiveTab.SortSummary, Mode=OneWay}" />
                         </TextBlock>
-                        <TextBlock Text="Vexora Explorer 1.0.0" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="18,0,0,0" />
+                        <TextBlock x:Name="FooterVersionText" Text="Vexora Explorer 1.1.2" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="18,0,0,0" />
                     </StackPanel>
                 </Grid>
             </Border>

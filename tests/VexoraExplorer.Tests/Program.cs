@@ -522,6 +522,10 @@ internal static class Program
         Check(body.Contains("Öffnen Sie Vexora Explorer") && body.Contains("Was ist neu") && body.Contains("Autoupdater") && body.Length <= 250, "ReleaseNotes: Benachrichtigung fordert zum Öffnen auf und nennt Neuerungen");
         var (_, emptyBody) = ReleaseNotes.BuildNotification(new UpdateInfo { Version = "2.0.0", Notes = string.Empty });
         Check(emptyBody == "Öffnen Sie Vexora Explorer, um das Update zu installieren.", "ReleaseNotes: Benachrichtigung ohne Hinweise");
+        var plain = ReleaseNotes.ToPlainText(markdown + "\r\n```bat\r\ninstall.bat\r\n```\r\n");
+        Check(plain.Contains("Was ist neu\n") && plain.Contains("• Autoupdater mit Windows-Benachrichtigung"), "ReleaseNotes: Klartext behält Zeilen und Aufzählungspunkte");
+        Check(!plain.Contains("##") && !plain.Contains("**") && !plain.Contains("```") && !plain.Contains("install.bat"), "ReleaseNotes: Klartext entfernt Markdown und Codeblöcke");
+        Check(ReleaseNotes.ToPlainText(null) == string.Empty && ReleaseNotes.ToPlainText("  ") == string.Empty, "ReleaseNotes: Klartext bei leeren Hinweisen");
     }
 
     // ------------------------------------------------------------------

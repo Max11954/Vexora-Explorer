@@ -44,6 +44,21 @@ try {
     }
     $destination = (Resolve-Path -LiteralPath $InstallDir).Path.TrimEnd('\')
 
+    # Weitere laufende Instanzen aus dem Installationsordner beenden, damit die Dateien
+    # nicht gesperrt sind (z. B. wenn mehrere Fenster oder der Hintergrundstart aktiv sind).
+    function Stop-VexoraInstances {
+        Get-Process -Name 'VexoraExplorer' -ErrorAction SilentlyContinue | ForEach-Object {
+            try {
+                if ($_.Path -and $_.Path.StartsWith($destination, [System.StringComparison]::OrdinalIgnoreCase)) {
+                    Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue
+                    Write-UpdateLog ('Weitere Instanz beendet: PID ' + $_.Id)
+                }
+            } catch { }
+        }
+    }
+    Stop-VexoraInstances
+    Start-Sleep -Milliseconds 800
+
     $copied = $false
     for ($attempt = 1; $attempt -le 24; $attempt++) {
         try {
@@ -60,6 +75,7 @@ try {
             break
         } catch {
             Write-UpdateLog "Kopierversuch $attempt fehlgeschlagen: $($_.Exception.Message)"
+            Stop-VexoraInstances
             Start-Sleep -Milliseconds 500
         }
     }

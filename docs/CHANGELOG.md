@@ -1,5 +1,14 @@
 # Änderungsverlauf
 
+## 1.1.2 – 2026-12-20
+
+### Verbesserungen
+
+- Die Versionsanzeige im Hauptfenster (unten links und unten rechts) zeigt jetzt die tatsächlich installierte Version statt fest „1.0.0“.
+- Der Update-Dialog zeigt die Release-Hinweise als lesbaren Klartext mit Aufzählungspunkten statt rohem Markdown.
+- Der Update-Helfer (`apply-update.ps1`) beendet vor dem Dateiaustausch auch weitere laufende Vexora-Instanzen aus dem Installationsordner (z. B. den Hintergrundstart), damit die Updatedateien nicht gesperrt sind.
+- Automatischer Test-Runner mit 138 Prüfungen.
+
 ## 1.1.1 – 2026-12-20
 
 ### Fehlerbehebungen

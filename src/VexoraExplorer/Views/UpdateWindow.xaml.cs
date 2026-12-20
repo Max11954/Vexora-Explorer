@@ -61,9 +61,8 @@ public partial class UpdateWindow : Window
         {
             var result = await _updateService.CheckForUpdatesAsync(AppInfo.Version);
             _available = result.IsUpdateAvailable ? result.Latest : null;
-            NotesBox.Text = result.Latest is not null && !string.IsNullOrWhiteSpace(result.Latest.Notes)
-                ? result.Latest.Notes!
-                : "Keine Release-Informationen vorhanden.";
+            var notes = result.Latest is not null ? ReleaseNotes.ToPlainText(result.Latest.Notes) : string.Empty;
+            NotesBox.Text = string.IsNullOrWhiteSpace(notes) ? "Keine Release-Informationen vorhanden." : notes;
             if (result.IsUpdateAvailable && result.Latest is not null)
             {
                 NotesHeader.Text = $"WAS IST NEU IN VERSION {result.Latest.Version}";

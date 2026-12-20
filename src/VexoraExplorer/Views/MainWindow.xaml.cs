@@ -26,6 +26,8 @@ public partial class MainWindow : Window
         _initialPath = initialPath;
         DataContext = vm;
         InitializeComponent();
+        VersionBadgeText.Text = "v" + AppInfo.Version;
+        FooterVersionText.Text = $"{AppInfo.ProductName} {AppInfo.Version}";
 
         ApplyInitialWindowBounds();
         Loaded += MainWindow_Loaded;
