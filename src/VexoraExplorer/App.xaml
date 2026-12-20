@@ -1,0 +1,20 @@
+<Application x:Class="VexoraExplorer.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:VexoraExplorer"
+             ShutdownMode="OnMainWindowClose">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/Dark.xaml" />
+                <ResourceDictionary Source="Themes/Controls.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BoolToVis" />
+            <local:InverseBooleanToVisibilityConverter x:Key="InvBoolToVis" />
+            <local:EnumEqualsConverter x:Key="EnumEquals" />
+            <local:StringNotEmptyToVisibilityConverter x:Key="StrNotEmptyToVis" />
+            <local:StringEmptyToVisibilityConverter x:Key="StrEmptyToVis" />
+            <local:HexToBrushConverter x:Key="HexToBrush" />
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

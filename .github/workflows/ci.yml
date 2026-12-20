@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-test:
+    runs-on: windows-latest
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+      - name: .NET 8 einrichten
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build (Release)
+        run: dotnet build VexoraExplorer.sln -c Release
+      - name: Automatische Tests
+        run: dotnet run --project tests/VexoraExplorer.Tests/VexoraExplorer.Tests.csproj -c Release

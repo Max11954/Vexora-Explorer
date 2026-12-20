@@ -1,0 +1,16 @@
+# Build-Ausgaben
+bin/
+obj/
+dist/
+.tools/
+
+# Benutzer- und IDE-Dateien
+.vs/
+*.user
+*.suo
+*.DotSettings.user
+
+# Test- und Diagnoseartefakte
+TestResults/
+*.log
+*.tmp

@@ -1,0 +1,41 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+      - name: .NET 8 einrichten
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build (Release)
+        run: dotnet build VexoraExplorer.sln -c Release
+      - name: Self-contained Paket veroeffentlichen
+        run: dotnet publish src/VexoraExplorer/VexoraExplorer.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o publish
+      - name: ZIP und Pruefsumme erstellen
+        shell: pwsh
+        run: |
+          Compress-Archive -Path publish/* -DestinationPath VexoraExplorer-win-x64.zip -CompressionLevel Optimal
+          $hash = (Get-FileHash VexoraExplorer-win-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  VexoraExplorer-win-x64.zip" | Set-Content -Encoding ascii SHA256SUMS.txt
+      - name: Release anlegen oder aktualisieren
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --title "Vexora Explorer $tag" --notes-file docs/CHANGELOG.md
+          }
+          gh release upload $tag VexoraExplorer-win-x64.zip SHA256SUMS.txt --clobber

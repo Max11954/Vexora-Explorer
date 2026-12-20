@@ -1,0 +1,36 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{0F3D265C-69E6-4037-B878-2FD29468D3C1}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VexoraExplorer", "src\VexoraExplorer\VexoraExplorer.csproj", "{D7A0B780-D343-4150-8151-2BAD7A78B8A1}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{D5939F5A-525F-497E-A0F6-ADC1D345CE25}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VexoraExplorer.Tests", "tests\VexoraExplorer.Tests\VexoraExplorer.Tests.csproj", "{2A6ABA1D-ECC4-4055-AD62-F460A92014DE}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{D7A0B780-D343-4150-8151-2BAD7A78B8A1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D7A0B780-D343-4150-8151-2BAD7A78B8A1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D7A0B780-D343-4150-8151-2BAD7A78B8A1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D7A0B780-D343-4150-8151-2BAD7A78B8A1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2A6ABA1D-ECC4-4055-AD62-F460A92014DE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2A6ABA1D-ECC4-4055-AD62-F460A92014DE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2A6ABA1D-ECC4-4055-AD62-F460A92014DE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2A6ABA1D-ECC4-4055-AD62-F460A92014DE}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{D7A0B780-D343-4150-8151-2BAD7A78B8A1} = {0F3D265C-69E6-4037-B878-2FD29468D3C1}
+		{2A6ABA1D-ECC4-4055-AD62-F460A92014DE} = {D5939F5A-525F-497E-A0F6-ADC1D345CE25}
+	EndGlobalSection
+EndGlobal

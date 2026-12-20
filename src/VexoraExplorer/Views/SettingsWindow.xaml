@@ -1,0 +1,178 @@
+<Window x:Class="VexoraExplorer.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize" ShowInTaskbar="False" WindowStartupLocation="CenterOwner" Style="{StaticResource DialogWindowStyle}" Width="680" Height="780" Title="Einstellungen">
+    <Window.Resources>
+        <Style x:Key="SettingsSectionHeader" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="10.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+            <Setter Property="Margin" Value="2,16,0,7" />
+        </Style>
+        <Style x:Key="SettingsCard" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource ElevatedBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="16,13" />
+        </Style>
+        <Style x:Key="SettingsLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style x:Key="SettingsDescription" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,3,12,0" />
+        </Style>
+    </Window.Resources>
+    <Border CornerRadius="16" Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="28" ShadowDepth="7" Opacity="0.42" Color="#000000" />
+        </Border.Effect>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Padding="24,20,16,16" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Background="Transparent" MouseLeftButtonDown="Header_MouseLeftButtonDown">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="38" Height="38" CornerRadius="12" Background="{DynamicResource AccentSoftBrush}">
+                        <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="17" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="Einstellungen" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <TextBlock Text="Darstellung, Verhalten und Tastenkürzel" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Style="{StaticResource IconButtonStyle}" Width="28" Height="28" FontSize="9" Content="&#xE8BB;" Click="Close_Click" VerticalAlignment="Top" ToolTip="Schließen" />
+                </Grid>
+            </Border>
+
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="24,0,24,14">
+                <StackPanel>
+                    <TextBlock Text="DARSTELLUNG" Style="{StaticResource SettingsSectionHeader}" Margin="2,14,0,7" />
+                    <Border Style="{StaticResource SettingsCard}">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="Design" Style="{StaticResource SettingsLabel}" />
+                                    <TextBlock Text="Dunkles oder helles Erscheinungsbild. „System“ folgt der Windows-Einstellung." Style="{StaticResource SettingsDescription}" />
+                                </StackPanel>
+                                <ComboBox x:Name="ThemeCombo" Grid.Column="1" Width="170" DisplayMemberPath="Label" SelectedValuePath="Value" SelectionChanged="Theme_Changed" VerticalAlignment="Center" />
+                            </Grid>
+                            <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,12" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="Akzentfarbe" Style="{StaticResource SettingsLabel}" />
+                                    <TextBlock Text="Farbe für Schaltflächen, Markierungen und das Vexora-Logo." Style="{StaticResource SettingsDescription}" />
+                                </StackPanel>
+                                <Border x:Name="AccentPreview" Grid.Column="1" Width="26" Height="26" CornerRadius="8" VerticalAlignment="Center" Margin="0,0,9,0" />
+                                <ComboBox x:Name="AccentCombo" Grid.Column="2" Width="170" DisplayMemberPath="Label" SelectedValuePath="Key" SelectionChanged="Accent_Changed" VerticalAlignment="Center" />
+                            </Grid>
+                            <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,12" />
+                            <CheckBox x:Name="ShowHiddenCheck" Content="Versteckte und Systemdateien anzeigen" Checked="Option_Click" Unchecked="Option_Click" Margin="0,3" />
+                            <CheckBox x:Name="ShowExtensionsCheck" Content="Dateiendungen anzeigen" Checked="Option_Click" Unchecked="Option_Click" Margin="0,3" />
+                            <CheckBox x:Name="ShowPreviewCheck" Content="Vorschaubereich anzeigen" Checked="Option_Click" Unchecked="Option_Click" Margin="0,3" />
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="START &amp; ANSICHT" Style="{StaticResource SettingsSectionHeader}" />
+                    <Border Style="{StaticResource SettingsCard}">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="Beim Start öffnen" Style="{StaticResource SettingsLabel}" />
+                                    <TextBlock Text="Zuletzt geöffneter Ordner oder das Benutzerprofil." Style="{StaticResource SettingsDescription}" />
+                                </StackPanel>
+                                <ComboBox x:Name="StartupCombo" Grid.Column="1" Width="230" DisplayMemberPath="Label" SelectedValuePath="Value" SelectionChanged="Startup_Changed" VerticalAlignment="Center" />
+                            </Grid>
+                            <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,12" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="Standardansicht für neue Tabs" Style="{StaticResource SettingsLabel}" />
+                                    <TextBlock Text="Die Ansicht lässt sich jederzeit in der Befehlsleiste wechseln." Style="{StaticResource SettingsDescription}" />
+                                </StackPanel>
+                                <ComboBox x:Name="ViewCombo" Grid.Column="1" Width="170" DisplayMemberPath="Label" SelectedValuePath="Value" SelectionChanged="View_Changed" VerticalAlignment="Center" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="SUCHEN &amp; SICHERHEIT" Style="{StaticResource SettingsSectionHeader}" />
+                    <Border Style="{StaticResource SettingsCard}">
+                        <StackPanel>
+                            <CheckBox x:Name="ConfirmDeleteCheck" Content="Vor dem Löschen immer nachfragen (empfohlen)" Checked="Option_Click" Unchecked="Option_Click" Margin="0,3" />
+                            <CheckBox x:Name="SearchSubfoldersCheck" Content="Suche standardmäßig auf Unterordner ausweiten" Checked="Option_Click" Unchecked="Option_Click" Margin="0,3" />
+                            <TextBlock Text="Geschützte Systemordner (z. B. Windows, Programme, Benutzerprofil-Stamm) und Laufwerkswurzeln sind immer vor Löschen, Umbenennen und Verschieben geschützt." Style="{StaticResource SettingsDescription}" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="TASTENKÜRZEL" Style="{StaticResource SettingsSectionHeader}" />
+                    <Border Style="{StaticResource SettingsCard}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Strg+C / X / V – Kopieren, Ausschneiden, Einfügen" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2" />
+                                <TextBlock Text="F2 – Umbenennen · Entf – Papierkorb" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2" />
+                                <TextBlock Text="Umschalt+Entf – Endgültig löschen" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2" />
+                                <TextBlock Text="Strg+Umschalt+N – Neuer Ordner" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2" />
+                                <TextBlock Text="Strg+L – Pfad eingeben · Strg+F – Suchen" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2" />
+                                <TextBlock Text="Alt+Links / Rechts / Auf – Navigation" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="Strg+T / Strg+W – Neuer Tab / Tab schließen" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2" />
+                                <TextBlock Text="Strg+Tab – Nächster Tab · Strg+N – Neues Fenster" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2" />
+                                <TextBlock Text="Strg+D – Favorit umschalten" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2" />
+                                <TextBlock Text="F5 – Aktualisieren · F3 – Suche fokussieren" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2" />
+                                <TextBlock Text="Alt+Enter – Eigenschaften" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2" />
+                                <TextBlock Text="Beim Ziehen: Umschalttaste halten = Verschieben" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <TextBlock Text="DATENSCHUTZ &amp; UPDATES" Style="{StaticResource SettingsSectionHeader}" />
+                    <Border Style="{StaticResource SettingsCard}">
+                        <StackPanel>
+                            <TextBlock Text="Vexora Explorer sammelt keine Telemetrie und überträgt keine Dateiinhalte oder persönlichen Daten. Einstellungen, Favoriten und Ordnerfarben bleiben lokal unter %APPDATA%\Vexora\Explorer. Updates werden nur auf Anforderung direkt bei GitHub geprüft und vor der Installation per SHA-256 verifiziert." Style="{StaticResource SettingsDescription}" Margin="0" LineHeight="18" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <Border Grid.Row="2" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="24,14">
+                <Grid>
+                    <TextBlock Text="Vexora Explorer 1.0.0 · Einstellungen werden automatisch gespeichert" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" />
+                    <Button Style="{StaticResource PrimaryButtonStyle}" Content="Fertig" HorizontalAlignment="Right" Click="Close_Click" IsDefault="True" />
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</Window>
