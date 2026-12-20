@@ -6,9 +6,11 @@
     [string]$SourceChecksum = ''
 )
 
-# Vexora Explorer - Installer (benoetigt keine Administratorrechte).
-# Laedt das Release-Paket von GitHub, prueft die SHA-256-Pruefsumme und installiert
-# die App nach %LOCALAPPDATA%\Programs\Vexora Explorer inklusive Verknuepfungen.
+# Vexora Explorer - Installer und Wiederherstellung (benoetigt keine Administratorrechte).
+# 1) Erster Aufruf: laedt das neueste Release von GitHub, prueft die SHA-256-Pruefsumme,
+#    installiert die App und ersetzt den Windows Explorer (Ordner, Laufwerke, "Dieser PC", Windows+E).
+# 2) Erneuter Aufruf: stellt den Windows Explorer wieder her und entfernt Vexora Explorer.
+#    Persoenliche Dateien und Einstellungen bleiben erhalten.
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
@@ -18,6 +20,9 @@ $assetName = 'VexoraExplorer-win-x64.zip'
 $checksumName = 'SHA256SUMS.txt'
 $apiUrl = "https://api.github.com/repos/$repoOwner/$repoName/releases/latest"
 $exeName = 'VexoraExplorer.exe'
+$runKeyPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+$runValueName = 'VexoraExplorer'
+$uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\VexoraExplorer'
 
 function Write-Step([string]$message) { Write-Host "  $message" -ForegroundColor DarkGray }
 function Write-Ok([string]$message) { Write-Host "  $message" -ForegroundColor Green }
@@ -41,7 +46,7 @@ function Get-ChecksumForAsset([string]$checksumFile, [string]$fileName) {
         $line = $rawLine.Trim()
         if (-not $line) { continue }
         $parts = $line -split '\s+', 2
-        if ($parts.Count -ne 2) { continue }
+        if ($parts.Length -ne 2) { continue }
         $hash = $parts[0].Trim().ToLowerInvariant()
         $file = $parts[1].Trim().TrimStart('*')
         if ($file.StartsWith('./')) { $file = $file.Substring(2) }
@@ -52,14 +57,124 @@ function Get-ChecksumForAsset([string]$checksumFile, [string]$fileName) {
     return $null
 }
 
+# Hilfsskript (Explorer-Ersetzung) laden: lokal neben diesem Skript oder aus dem Repository.
+$helperLocal = @(
+    (Join-Path $PSScriptRoot 'explorer-replacement.ps1'),
+    (Join-Path $PSScriptRoot 'scripts\explorer-replacement.ps1'),
+    (Join-Path $env:TEMP 'VexoraExplorer-explorer-replacement-run.ps1')
+) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+if (-not $helperLocal) {
+    $helperLocal = Join-Path $env:TEMP 'VexoraExplorer-explorer-replacement-run.ps1'
+    try {
+        Invoke-WebRequest -UseBasicParsing -Uri "https://raw.githubusercontent.com/$repoOwner/$repoName/main/scripts/explorer-replacement.ps1" -OutFile $helperLocal -Headers @{ 'User-Agent' = 'Vexora-Explorer-Setup' }
+    } catch {
+        Write-Host ('Das Installationsskript konnte nicht geladen werden: ' + $_.Exception.Message) -ForegroundColor Red
+        exit 1
+    }
+}
+. $helperLocal
+
+function Stop-VexoraInstances([string]$installDir) {
+    $normalized = $installDir.TrimEnd('\')
+    Get-Process -Name 'VexoraExplorer' -ErrorAction SilentlyContinue | ForEach-Object {
+        try {
+            if ($_.Path -and $_.Path.StartsWith($normalized, [System.StringComparison]::OrdinalIgnoreCase)) {
+                Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue
+            }
+        } catch { }
+    }
+    Start-Sleep -Milliseconds 600
+}
+
+function Remove-VexoraShortcuts {
+    try {
+        $desktop = [Environment]::GetFolderPath('Desktop')
+        $programs = [Environment]::GetFolderPath('Programs')
+        $links = @(
+            (Join-Path $desktop 'Vexora Explorer.lnk'),
+            (Join-Path $programs 'Vexora Explorer.lnk'),
+            (Join-Path $programs 'Vexora Explorer\Vexora Explorer.lnk')
+        )
+        foreach ($link in $links) {
+            if (Test-Path -LiteralPath $link) { Remove-Item -LiteralPath $link -Force -ErrorAction SilentlyContinue }
+        }
+        $startFolder = Join-Path $programs 'Vexora Explorer'
+        if (Test-Path -LiteralPath $startFolder) { Remove-PathWithRetry $startFolder 3 | Out-Null }
+    } catch { }
+}
+
+$installedExe = Join-Path $InstallDir $exeName
+$isInstalled = (Test-Path -LiteralPath $installedExe) -or (Test-Path -LiteralPath $uninstallKey) -or (Test-VexoraExplorerReplacement)
 $tempRoot = Join-Path $env:TEMP ('VexoraSetup-' + [Guid]::NewGuid().ToString('N'))
-$startedInstaller = $false
 
 try {
+    # ------------------------------------------------------------------
+    # Erneuter Aufruf: Windows Explorer wiederherstellen und Vexora entfernen.
+    # ------------------------------------------------------------------
+    if ($isInstalled) {
+        if (-not $Silent) {
+            Write-Host ''
+            Write-Host '  Vexora Explorer entfernen - Windows Explorer wiederherstellen' -ForegroundColor Cyan
+            Write-Host '  ------------------------------------------------------------' -ForegroundColor DarkGray
+            Write-Host '  Sie haben den Installationsbefehl erneut eingegeben.'
+            Write-Host '  Der normale Windows Explorer wird wiederhergestellt.'
+            Write-Host '  Ihre Dateien, Favoriten und Einstellungen bleiben erhalten.'
+            Write-Host '  Entfernt werden nur das Programm, die Verknuepfungen und die Explorer-Ersetzung.'
+            Write-Host ''
+        }
+
+        Write-Step 'Beende laufende Vexora-Explorer-Instanzen...'
+        Stop-VexoraInstances $InstallDir
+
+        Write-Step 'Stelle den Windows Explorer wieder her...'
+        Restore-VexoraExplorerReplacement
+        Write-Ok 'Windows Explorer ist wieder der Standard (Ordner, Laufwerke, Dieser PC, Windows+E).'
+
+        try {
+            if (Test-Path -LiteralPath $runKeyPath) {
+                Remove-ItemProperty -Path $runKeyPath -Name $runValueName -ErrorAction SilentlyContinue
+            }
+        } catch { }
+        Remove-VexoraShortcuts
+        foreach ($key in @($uninstallKey, 'HKCU:\Software\Microsoft\Windows\CurrentVersion\App Paths\VexoraExplorer.exe')) {
+            if (Test-Path -LiteralPath $key) { Remove-Item -LiteralPath $key -Recurse -Force -ErrorAction SilentlyContinue }
+        }
+
+        if (Test-Path -LiteralPath $InstallDir) {
+            $removed = Remove-PathWithRetry $InstallDir 6
+            if (-not $removed) {
+                $normalized = $InstallDir.TrimEnd('\')
+                $cmd = 'ping 127.0.0.1 -n 3 >nul & rmdir /s /q "' + $normalized + '"'
+                Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', $cmd -WindowStyle Hidden | Out-Null
+                Write-Host '  Der Programmordner wird in wenigen Sekunden entfernt.' -ForegroundColor DarkGray
+            }
+        }
+
+        Write-Host ''
+        Write-Ok 'Fertig: Der Windows Explorer ist wiederhergestellt, Vexora Explorer wurde entfernt.'
+        Write-Host '  Ihre Dateien und Einstellungen wurden nicht geloescht.' -ForegroundColor DarkGray
+        Write-Host '  Mit demselben Befehl installieren Sie Vexora Explorer jederzeit wieder.' -ForegroundColor DarkGray
+        Write-Host ''
+        if (-not $Silent) {
+            Read-Host 'Zum Beenden Eingabetaste druecken' | Out-Null
+        }
+        exit 0
+    }
+
+    # ------------------------------------------------------------------
+    # Erster Aufruf: installieren und Windows Explorer ersetzen.
+    # ------------------------------------------------------------------
     if (-not $Silent) {
         Write-Host ''
         Write-Host '  Vexora Explorer installieren' -ForegroundColor Cyan
         Write-Host '  ----------------------------' -ForegroundColor DarkGray
+        Write-Host '  Vexora Explorer ersetzt den normalen Windows Explorer:'
+        Write-Host '  Ordner, Laufwerke, "Dieser PC" und Windows+E oeffnen Vexora Explorer.'
+        Write-Host ''
+        Write-Host '  WICHTIG: Wenn Sie diesen Befehl spaeter noch einmal eingeben, wird' -ForegroundColor Yellow
+        Write-Host '  alles wieder wie vorher: Der normale Windows Explorer wird wieder' -ForegroundColor Yellow
+        Write-Host '  hergestellt. Es werden keine Ihrer Dateien oder Ordner geloescht.' -ForegroundColor Yellow
+        Write-Host ''
         Write-Host '  Kostenlos, ohne Telemetrie, ohne Administratorrechte.'
         Write-Host ''
     }
@@ -67,7 +182,7 @@ try {
     New-Item -ItemType Directory -Path $tempRoot -Force | Out-Null
     $zipPath = Join-Path $tempRoot $assetName
     $sumPath = Join-Path $tempRoot $checksumName
-    $version = '1.0.0'
+    $version = '1.1.0'
 
     if ($SourceZip) {
         Write-Info 'Installiere aus lokaler Datei...'
@@ -130,15 +245,7 @@ try {
     }
 
     # Laufende Instanzen aus dem Zielordner beenden, damit Dateien ersetzt werden koennen.
-    $normalizedInstall = $InstallDir.TrimEnd('\')
-    Get-Process -Name 'VexoraExplorer' -ErrorAction SilentlyContinue | ForEach-Object {
-        try {
-            if ($_.Path -and $_.Path.StartsWith($normalizedInstall, [System.StringComparison]::OrdinalIgnoreCase)) {
-                Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue
-            }
-        } catch { }
-    }
-    Start-Sleep -Milliseconds 600
+    Stop-VexoraInstances $InstallDir
 
     Write-Step "Installiere nach $InstallDir ..."
     if (-not (Test-Path -LiteralPath $InstallDir)) { New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null }
@@ -190,7 +297,6 @@ try {
 
     # Eintrag unter "Apps und Features" (nur Benutzer, HKCU).
     try {
-        $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\VexoraExplorer'
         if (-not (Test-Path -LiteralPath $uninstallKey)) { New-Item -Path $uninstallKey -Force | Out-Null }
         $uninstallBat = Join-Path $destRoot 'uninstall.bat'
         $uninstallCmd = if (Test-Path -LiteralPath $uninstallBat) { '"' + $uninstallBat + '"' } else { 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "' + (Join-Path $destRoot 'uninstall.ps1') + '"' }
@@ -223,13 +329,34 @@ try {
         Write-Host ('  Hinweis: Registry-Eintrag konnte nicht erstellt werden: ' + $_.Exception.Message) -ForegroundColor Yellow
     }
 
+    # Windows Explorer ersetzen (nur Benutzerkonto, jederzeit umkehrbar).
+    Write-Step 'Ersetze Windows Explorer fuer Ordner, Laufwerke, Dieser PC und Windows+E...'
+    Enable-VexoraExplorerReplacement -ExePath $installedExe
+    Write-Ok 'Windows Explorer ersetzt: Ordner, Laufwerke, Dieser PC und Windows+E oeffnen jetzt Vexora Explorer.'
+
+    # Autostart im Hintergrund, damit neue Updates gemeldet werden.
+    try {
+        if (-not (Test-Path -LiteralPath $runKeyPath)) { New-Item -Path $runKeyPath -Force | Out-Null }
+        Set-ItemProperty -Path $runKeyPath -Name $runValueName -Value ('"' + $installedExe + '" --tray')
+        Write-Ok 'Update-Hinweise aktiviert (Vexora Explorer startet beim Anmelden im Hintergrund).'
+    } catch {
+        Write-Host ('  Hinweis: Hintergrundstart fuer Update-Hinweise nicht moeglich: ' + $_.Exception.Message) -ForegroundColor Yellow
+    }
+
     Write-Host ''
     Write-Ok "Vexora Explorer $version wurde erfolgreich installiert."
-    Write-Host "  Starten Sie die App ueber die Verknuepfung oder direkt: $installedExe"
+    Write-Host '  Der Windows Explorer wurde ersetzt: Ordner, Laufwerke, Dieser PC und Windows+E oeffnen Vexora Explorer.'
+    Write-Host ''
+    Write-Host '  WICHTIG - Alles wieder rueckgaengig machen:' -ForegroundColor Yellow
+    Write-Host '  Geben Sie diesen Installationsbefehl einfach noch einmal ein. Dann wird' -ForegroundColor Yellow
+    Write-Host '  der normale Windows Explorer wiederhergestellt und Vexora Explorer entfernt.' -ForegroundColor Yellow
+    Write-Host '  Es werden keine Ihrer Dateien oder Ordner geloescht.' -ForegroundColor Yellow
+    Write-Host ''
+    Write-Host "  Direkt starten: $installedExe" -ForegroundColor DarkGray
+    Write-Host '  Starten Sie die App ueber die Verknuepfung oder direkt.'
 
     if (-not $NoLaunch) {
         Start-Process -FilePath $installedExe -WorkingDirectory $destRoot | Out-Null
-        $startedInstaller = $true
         Write-Ok 'Vexora Explorer wurde gestartet.'
     }
     Write-Host ''
@@ -239,7 +366,7 @@ try {
     exit 0
 } catch {
     Write-Host ''
-    Write-Host ('Installation fehlgeschlagen: ' + $_.Exception.Message) -ForegroundColor Red
+    Write-Host ('Vorgang fehlgeschlagen: ' + $_.Exception.Message) -ForegroundColor Red
     Write-Host 'Bitte pruefen Sie die Internetverbindung und versuchen Sie es erneut.' -ForegroundColor Yellow
     if (-not $Silent) {
         Read-Host 'Zum Beenden Eingabetaste druecken' | Out-Null

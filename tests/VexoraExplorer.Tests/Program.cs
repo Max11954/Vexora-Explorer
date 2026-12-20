@@ -33,6 +33,8 @@ internal static class Program
             TestSorter();
             TestSettingsService(root);
             await TestUpdateService(root);
+            TestReleaseNotes();
+            await TestUpdateWatcher(root);
         }
         catch (Exception ex)
         {
@@ -134,6 +136,7 @@ internal static class Program
         Check(SpecialPaths.Resolve("sub\\ordner\\", root) == Path.Combine(root, "sub", "ordner"), "Resolve: relativer Pfad mit Basisfolder");
         Check(SpecialPaths.Resolve($"  \"{root}\"  ") == root, "Resolve: Anführungszeichen und Leerzeichen");
         Check(SpecialPaths.Resolve("Dieser PC") == SpecialPaths.ThisPc, "Resolve: Dieser PC");
+        Check(SpecialPaths.Resolve("shell:MyComputerFolder") == SpecialPaths.ThisPc, "Resolve: shell:MyComputerFolder wird zu Dieser PC");
         Check(SpecialPaths.Resolve("Netzwerk") == SpecialPaths.Network, "Resolve: Netzwerk");
         Check(SpecialPaths.GetDisplayName(SpecialPaths.ThisPc) == "Dieser PC", "GetDisplayName: Dieser PC");
         Check(SpecialPaths.GetDisplayName(SpecialPaths.RecycleBin) == "Papierkorb", "GetDisplayName: Papierkorb");
@@ -495,6 +498,56 @@ internal static class Program
         Check(UpdateService.TryParseVersion("v2.3.4-beta.1", out var parsed) && parsed == new Version(2, 3, 4, 0), "Update: Version mit Präfix und Suffix parsen");
         Check(!UpdateService.TryParseVersion("abc", out _), "Update: ungültige Version wird abgelehnt");
         Check(UpdateService.FormatVersion(new Version(1, 2, 3)) == "1.2.3" && UpdateService.FormatVersion(new Version(1, 2, 3, 4)) == "1.2.3.4", "Update: Version formatieren");
+    }
+
+    // ------------------------------------------------------------------
+    private static void TestReleaseNotes()
+    {
+        Section("ReleaseNotes");
+        var markdown = "## Was ist neu\r\n\r\n- **Autoupdater** mit Windows-Benachrichtigung\r\n- [Doku](https://example.com) und `Code`\r\n";
+        var summary = ReleaseNotes.Summarize(markdown);
+        Check(summary.Contains("Was ist neu") && summary.Contains("Autoupdater") && summary.Contains("Windows-Benachrichtigung"), "ReleaseNotes: Markdown wird in Text umgewandelt");
+        Check(!summary.Contains("##") && !summary.Contains("**") && !summary.Contains("https://") && !summary.Contains("-" + " "), "ReleaseNotes: Markdown-Zeichen werden entfernt");
+        Check(summary.Contains("Doku") && summary.Contains("Code"), "ReleaseNotes: Links und Code bleiben als Text");
+        Check(ReleaseNotes.Summarize("   ") == string.Empty && ReleaseNotes.Summarize(null) == string.Empty, "ReleaseNotes: leere Hinweise liefern leeren Text");
+        var longSummary = ReleaseNotes.Summarize("sehr langer Text " + new string('x', 500), 60);
+        Check(longSummary.Length <= 60 && longSummary.EndsWith("…"), "ReleaseNotes: lange Hinweise werden gekürzt");
+
+        var info = new UpdateInfo { Version = "2.0.0", Notes = markdown };
+        var (title, body) = ReleaseNotes.BuildNotification(info);
+        Check(title == "Update 2.0.0 verfügbar", "ReleaseNotes: Benachrichtigungstitel nennt die Version");
+        Check(body.Contains("Öffnen Sie Vexora Explorer") && body.Contains("Was ist neu") && body.Contains("Autoupdater") && body.Length <= 250, "ReleaseNotes: Benachrichtigung fordert zum Öffnen auf und nennt Neuerungen");
+        var (_, emptyBody) = ReleaseNotes.BuildNotification(new UpdateInfo { Version = "2.0.0", Notes = string.Empty });
+        Check(emptyBody == "Öffnen Sie Vexora Explorer, um das Update zu installieren.", "ReleaseNotes: Benachrichtigung ohne Hinweise");
+    }
+
+    // ------------------------------------------------------------------
+    private static async Task TestUpdateWatcher(string root)
+    {
+        Section("UpdateWatcher");
+        var notified = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var info = new UpdateInfo { Version = "3.0.0" };
+        Check(UpdateWatcher.ShouldNotify(info, notified), "UpdateWatcher: neue Version wird gemeldet");
+        notified.Add("3.0.0");
+        Check(!UpdateWatcher.ShouldNotify(info, notified), "UpdateWatcher: gleiche Version wird nur einmal gemeldet");
+
+        await using var server = new TinyHttpServer();
+        server.Start();
+        server.AddJson("/latest", 200, BuildReleaseJson("v2.0.0", server.BaseUrl));
+        var service = new UpdateService(new HttpClient(), server.Url("/latest"), Path.Combine(root, "watcher-staging"));
+        using var watcher = new UpdateWatcher(service, "1.0.0");
+        var count = 0;
+        var first = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        watcher.UpdateAvailable += update =>
+        {
+            Interlocked.Increment(ref count);
+            first.TrySetResult(update.Version);
+        };
+        watcher.Start(TimeSpan.Zero, TimeSpan.FromMilliseconds(150));
+        var completed = await Task.WhenAny(first.Task, Task.Delay(5000));
+        Check(completed == first.Task && first.Task.Result == "2.0.0", "UpdateWatcher: findet neuere Version im Hintergrund");
+        await Task.Delay(700);
+        Check(Volatile.Read(ref count) == 1, "UpdateWatcher: meldet dieselbe Version nicht mehrfach");
     }
 
     private static UpdateInfo WithUrls(UpdateInfo source, string downloadUrl, string? checksumUrl) => new()

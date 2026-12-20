@@ -28,6 +28,7 @@ public sealed class DialogService : IDialogService
     {
         var owner = CurrentOwner;
         if (owner is not null && owner.IsLoaded && !ReferenceEquals(owner, dialog)) dialog.Owner = owner;
+        else dialog.WindowStartupLocation = WindowStartupLocation.CenterScreen;
         return dialog.ShowDialog();
     }
 

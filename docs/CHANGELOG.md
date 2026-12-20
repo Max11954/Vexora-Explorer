@@ -1,5 +1,22 @@
 # Änderungsverlauf
 
+## 1.1.0 – 2026-12-20
+
+Vexora Explorer ersetzt jetzt den Windows Explorer und meldet Updates automatisch.
+
+### Neu
+
+- **Windows-Explorer-Ersetzung:** Der Installationsbefehl macht Vexora Explorer zum Datei-Explorer des Benutzerkontos. Ordner, Laufwerke, „Dieser PC“ und Windows+E öffnen Vexora Explorer. Der bisherige Registry-Zustand wird gesichert (`HKCU\Software\Classes`).
+- **Ein Befehl als Umschalter:** Wird derselbe Befehl noch einmal eingegeben, wird der normale Windows Explorer wiederhergestellt und Vexora Explorer entfernt. Dateien, Ordner, Favoriten und Einstellungen bleiben erhalten. Der Installer weist vor der Installation darauf hin.
+- **Autoupdater mit Benachrichtigung:** Vexora Explorer prüft im Hintergrund (nach dem Start und alle 6 Stunden), ob auf GitHub eine neuere Version veröffentlicht wurde, und meldet sie per Windows-Benachrichtigung: Update verfügbar, Explorer zum Installieren öffnen, „Was ist neu“. Ein Klick öffnet den Update-Dialog. Jede Version wird nur einmal gemeldet.
+- **Hintergrundstart:** Autostart mit `--tray` (Infobereich-Symbol mit „Vexora Explorer öffnen“, „Nach Updates suchen“, „Beenden“), damit Update-Hinweise auch ohne offenes Fenster ankommen.
+- Update-Dialog kennzeichnet die Release-Hinweise als „Was ist neu in Version X“.
+- Deinstaller und erneuter Installationsbefehl stellen den Windows Explorer wieder her und entfernen den Autostart.
+
+### Tests
+
+- Automatischer Test-Runner mit 132 Prüfungen (neu: ReleaseNotes, UpdateWatcher, `shell:MyComputerFolder`).
+
 ## 1.0.0 – 2026-12-20
 
 Erste stabile Version von Vexora Explorer.

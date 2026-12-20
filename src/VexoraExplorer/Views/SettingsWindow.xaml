@@ -161,7 +161,7 @@
                     <TextBlock Text="DATENSCHUTZ &amp; UPDATES" Style="{StaticResource SettingsSectionHeader}" />
                     <Border Style="{StaticResource SettingsCard}">
                         <StackPanel>
-                            <TextBlock Text="Vexora Explorer sammelt keine Telemetrie und überträgt keine Dateiinhalte oder persönlichen Daten. Einstellungen, Favoriten und Ordnerfarben bleiben lokal unter %APPDATA%\Vexora\Explorer. Updates werden nur auf Anforderung direkt bei GitHub geprüft und vor der Installation per SHA-256 verifiziert." Style="{StaticResource SettingsDescription}" Margin="0" LineHeight="18" />
+                            <TextBlock Text="Vexora Explorer sammelt keine Telemetrie und überträgt keine Dateiinhalte oder persönlichen Daten. Einstellungen, Favoriten und Ordnerfarben bleiben lokal unter %APPDATA%\Vexora\Explorer. Im Hintergrund wird bei GitHub regelmäßig nur die neueste Versionsnummer abgefragt; bei einer neuen Version erscheint ein Hinweis. Das Updatepaket wird vor der Installation per SHA-256 verifiziert." Style="{StaticResource SettingsDescription}" Margin="0" LineHeight="18" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -169,7 +169,7 @@
 
             <Border Grid.Row="2" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="24,14">
                 <Grid>
-                    <TextBlock Text="Vexora Explorer 1.0.0 · Einstellungen werden automatisch gespeichert" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" />
+                    <TextBlock Text="Vexora Explorer · Einstellungen werden automatisch gespeichert" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" />
                     <Button Style="{StaticResource PrimaryButtonStyle}" Content="Fertig" HorizontalAlignment="Right" Click="Close_Click" IsDefault="True" />
                 </Grid>
             </Border>

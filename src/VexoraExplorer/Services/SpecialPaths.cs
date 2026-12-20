@@ -63,6 +63,7 @@ public static class SpecialPaths
 
         if (text.Equals(ThisPc, StringComparison.OrdinalIgnoreCase) || text.Equals("Dieser PC", StringComparison.OrdinalIgnoreCase)) return ThisPc;
         if (text.Equals(Network, StringComparison.OrdinalIgnoreCase) || text.Equals("Netzwerk", StringComparison.OrdinalIgnoreCase)) return Network;
+        if (text.Equals("shell:MyComputerFolder", StringComparison.OrdinalIgnoreCase)) return ThisPc;
         if (text.StartsWith("shell:", StringComparison.OrdinalIgnoreCase)) return text;
         if (text.StartsWith("vexora://", StringComparison.OrdinalIgnoreCase))
             throw new FileOperationException("Unbekannter interner Pfad.");

@@ -56,7 +56,7 @@
                         </StackPanel>
                     </Border>
 
-                    <TextBlock Text="RELEASE-INFORMATIONEN" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" Margin="2,16,0,7" />
+                    <TextBlock x:Name="NotesHeader" Text="RELEASE-INFORMATIONEN" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" Margin="2,16,0,7" />
                     <TextBox x:Name="NotesBox" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                              Height="245" FontSize="12.5" Padding="12,10" Background="{DynamicResource InputBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" VerticalContentAlignment="Top" />
 

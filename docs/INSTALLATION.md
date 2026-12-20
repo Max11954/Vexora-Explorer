@@ -3,17 +3,17 @@
 ## Systemvoraussetzungen
 
 - Windows 10 (1809 oder neuer) oder Windows 11, 64-Bit (x64)
-- Keine Administratorrechte erforderlich
+- Keine Administratorrechte erforderlich (alles läuft im Benutzerkonto: HKCU, `%LOCALAPPDATA%`, `%APPDATA%`)
 - Keine separate .NET-Installation erforderlich (das Release ist self-contained)
-- Internetverbindung nur für Installation, Update-Prüfung und Update-Download
+- Internetverbindung für Installation, Update-Prüfung und Update-Download
 
-## Installation
-
-### Ein-Befehl-Installation (CMD)
+## Installation (ein Befehl in CMD)
 
 ```bat
 curl -fsSL https://raw.githubusercontent.com/Max11954/Vexora-Explorer/main/install.bat -o install.bat && .\install.bat
 ```
+
+Der Installer zeigt vor dem Kopieren den Hinweis an, dass Vexora Explorer den normalen Windows Explorer ersetzt und dass derselbe Befehl alles wieder rückgängig macht.
 
 Ablauf:
 
@@ -23,7 +23,33 @@ Ablauf:
 4. Die SHA-256-Prüfsumme des Pakets wird geprüft. Bei Abweichung wird die Installation abgebrochen.
 5. Das Paket wird entpackt und nach `%LOCALAPPDATA%\Programs\Vexora Explorer` kopiert.
 6. Verknüpfungen auf Desktop und im Startmenü sowie ein Eintrag unter „Apps und Features“ (HKCU) werden angelegt.
-7. Vexora Explorer wird gestartet.
+7. **Windows Explorer wird ersetzt:** Ordner, Laufwerke, „Dieser PC“ und Windows+E öffnen Vexora Explorer. Der bisherige Registry-Zustand wird vorher unter `%LOCALAPPDATA%\Vexora\Explorer\explorer-replacement-backup.json` gesichert.
+8. Autostart im Hintergrund wird eingerichtet (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, Wert `VexoraExplorer` = `"…\VexoraExplorer.exe" --tray`), damit neue Updates per Windows-Benachrichtigung gemeldet werden.
+9. Vexora Explorer wird gestartet.
+
+### Was bedeutet „Windows Explorer ersetzen“ genau?
+
+Ersetzt werden die Datei-Explorer-Aufrufe des angemeldeten Benutzers. Geschrieben werden nur Werte unter `HKCU\Software\Classes`:
+
+| Aktion | Registry-Schlüssel (unter `HKCU\Software\Classes`) | Wert |
+| --- | --- | --- |
+| Ordner öffnen | `Folder\shell\open\command`, `Folder\shell\explore\command`, `Directory\shell\open\command` | `"…\VexoraExplorer.exe" "%1"` |
+| Laufwerk öffnen | `Drive\shell\open\command` | `"…\VexoraExplorer.exe" "%1"` |
+| „Dieser PC“ | `CLSID\{20D04FE0-3AEA-1069-A2D8-08002B30309D}\shell\open\command` | `"…\VexoraExplorer.exe" "Dieser PC"` |
+| Windows+E / Taskleisten-Symbol | `CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}\shell\opennewwindow\command` | `"…\VexoraExplorer.exe"` |
+
+Zusätzlich wird bei `Directory\shell` und `Drive\shell` der Standardbefehl auf `open` gesetzt und bei allen Befehlen `DelegateExecute` geleert, damit Windows nicht den Explorer-Handler aufruft. Der Desktop, die Taskleiste, Systemdialoge, „Öffnen mit“ und der Papierkorb bleiben beim Windows Explorer. Windows aktualisiert die Zuordnungen sofort (`SHChangeNotify`).
+
+### Alles wieder rückgängig machen (derselbe Befehl)
+
+Geben Sie den Installationsbefehl einfach noch einmal ein. Das Skript erkennt die vorhandene Installation und schaltet in den Wiederherstellungsmodus:
+
+1. Laufende Vexora-Explorer-Instanzen werden beendet.
+2. Der Windows Explorer wird wiederhergestellt: Die gesicherten Registry-Werte werden zurückgeschrieben, selbst angelegte Schlüssel werden entfernt.
+3. Autostart-Eintrag, Verknüpfungen, „Apps und Features“-Eintrag und der Programmordner werden entfernt.
+4. **Ihre Dateien und Ordner werden nicht gelöscht.** Favoriten und Einstellungen unter `%APPDATA%\Vexora\Explorer` bleiben erhalten, damit ein erneutes Installieren nichts vergisst.
+
+Ein weiterer Aufruf desselben Befehls installiert Vexora Explorer wieder und ersetzt den Explorer erneut.
 
 ### Manuelle Installation (Release-ZIP)
 
@@ -35,7 +61,7 @@ Ablauf:
    ```
 
 3. Das ZIP entpacken, zum Beispiel nach `%LOCALAPPDATA%\Programs\Vexora Explorer`.
-4. `VexoraExplorer.exe` starten. Für Verknüpfungen und Uninstall-Eintrag empfiehlt sich der Installer.
+4. `VexoraExplorer.exe` starten. Explorer-Ersetzung, Verknüpfungen, Autostart und Uninstall-Eintrag richtet nur der Installer ein.
 
 ### Optionen des Installers
 
@@ -51,7 +77,7 @@ Ablauf:
 
 ## Deinstallation
 
-### Ein-Befehl-Deinstallation (CMD)
+### Ein-Befehl-Deinstallation (Alternative)
 
 ```bat
 curl -fsSL https://raw.githubusercontent.com/Max11954/Vexora-Explorer/main/uninstall.bat -o uninstall.bat && .\uninstall.bat
@@ -62,19 +88,21 @@ Oder: Windows-Einstellungen → Apps → Installierte Apps → Vexora Explorer �
 Der Deinstaller:
 
 1. beendet laufende Vexora-Explorer-Instanzen aus dem Installationsordner,
-2. entfernt Desktop- und Startmenü-Verknüpfungen,
-3. entfernt die Registry-Einträge unter `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\VexoraExplorer` und `App Paths\VexoraExplorer.exe`,
-4. entfernt den Installationsordner (bei Start über `uninstall.bat` im Installationsordner verzoegert um wenige Sekunden, damit die Batchdatei sauber enden kann),
-5. entfernt `%APPDATA%\Vexora\Explorer` und `%LOCALAPPDATA%\Vexora\Explorer` (Einstellungen, Update-Zwischenspeicher), sofern nicht `-KeepSettings` angegeben wurde.
+2. **stellt den Windows Explorer wieder her** (wie der erneute Installationsbefehl) und entfernt den Autostart-Eintrag,
+3. entfernt Desktop- und Startmenü-Verknüpfungen,
+4. entfernt die Registry-Einträge unter `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\VexoraExplorer` und `App Paths\VexoraExplorer.exe`,
+5. entfernt den Installationsordner (bei Start über `uninstall.bat` im Installationsordner verzögert um wenige Sekunden, damit die Batchdatei sauber enden kann),
+6. entfernt `%APPDATA%\Vexora\Explorer` und `%LOCALAPPDATA%\Vexora\Explorer` (Einstellungen, Update-Zwischenspeicher), sofern nicht `-KeepSettings` angegeben wurde.
 
 Optionen: `-Silent` (keine Rückfragen), `-KeepSettings` (Einstellungen behalten), `-InstallDir <Pfad>`.
 
-## Updates
+## Updates und Benachrichtigungen
 
-- In Vexora Explorer: Einstellungen → „Nach Updates suchen“ (oder Menü/Update-Schaltfläche im Fenster).
-- Die App fragt `https://api.github.com/repos/Max11954/Vexora-Explorer/releases/latest` ab.
-- Ist eine neuere Version verfügbar, wird das Release-Paket inklusive `SHA256SUMS.txt` geladen, die Prüfsumme geprüft und das Paket nach `%LOCALAPPDATA%\Vexora\Explorer\Updates\<Version>\app` entpackt.
-- Nach Bestätigung beendet sich die App; `apply-update.ps1` wartet auf das Ende, kopiert die neuen Dateien in den Installationsordner und startet Vexora Explorer neu. Einstellungen und persönliche Dateien bleiben unberührt.
+- **Automatisch:** Die App prüft ca. 8 Sekunden nach dem Start und danach alle 6 Stunden im Hintergrund `https://api.github.com/repos/Max11954/Vexora-Explorer/releases/latest`. Es werden nur öffentliche Release-Daten abgerufen, keine persönlichen Daten übertragen.
+- **Benachrichtigung:** Ist auf GitHub eine neuere Version veröffentlicht, erscheint eine Windows-Benachrichtigung über das Vexora-Symbol im Infobereich: „Update X.Y.Z verfügbar – Öffnen Sie Vexora Explorer, um das Update zu installieren. Was ist neu: …“. Ein Klick auf die Benachrichtigung (oder Doppelklick auf das Symbol) öffnet Vexora Explorer mit dem Update-Dialog. Jede Version wird nur einmal gemeldet.
+- **Hintergrundstart:** Der Installer trägt Vexora Explorer mit `--tray` unter `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` ein. So läuft die Update-Prüfung nach der Anmeldung auch ohne offenes Fenster. Über das Infobereich-Symbol gibt es „Vexora Explorer öffnen“, „Nach Updates suchen“ und „Beenden“.
+- **Manuell:** In Vexora Explorer Hilfe → „Nach Updates suchen“.
+- **Ablauf:** Der Update-Dialog zeigt die neue Version und „Was ist neu“ (Release-Hinweise von GitHub). Nach „Herunterladen und installieren“ wird das Paket inklusive `SHA256SUMS.txt` geladen, die Prüfsumme geprüft und nach `%LOCALAPPDATA%\Vexora\Explorer\Updates\<Version>\app` entpackt. Nach „Jetzt neu starten“ beendet sich die App; `apply-update.ps1` wartet auf das Ende, kopiert die neuen Dateien in den Installationsordner und startet Vexora Explorer neu. Einstellungen, Explorer-Ersetzung und persönliche Dateien bleiben unberührt.
 - Updateprotokoll: `%TEMP%\VexoraExplorer-update.log`
 - Schlägt ein Update fehl, bleibt die bisherige Installation unverändert nutzbar; eine Neuinstallation mit dem Installationsbefehl ist möglich.
 
@@ -84,6 +112,7 @@ Optionen: `-Silent` (keine Rückfragen), `-KeepSettings` (Einstellungen behalten
 | --- | --- |
 | Programm | `%LOCALAPPDATA%\Programs\Vexora Explorer` |
 | Einstellungen, Favoriten, Ordnerfarben | `%APPDATA%\Vexora\Explorer\settings.json` |
+| Sicherung des Explorers vor der Ersetzung | `%LOCALAPPDATA%\Vexora\Explorer\explorer-replacement-backup.json` (nur solange ersetzt) |
 | Lokales Protokoll | `%LOCALAPPDATA%\Vexora\Explorer\logs\app.log` |
 | Update-Zwischenspeicher | `%LOCALAPPDATA%\Vexora\Explorer\Updates` |
 | Update-Helfer-Protokoll | `%TEMP%\VexoraExplorer-update.log` |

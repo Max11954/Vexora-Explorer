@@ -5,8 +5,29 @@
 )
 
 # Vexora Explorer – vollstaendiger Deinstaller (benoetigt keine Administratorrechte).
+# Stellt zuerst den normalen Windows Explorer wieder her und entfernt dann Programm,
+# Verknuepfungen, Autostart und Registry-Eintraege. Persoenliche Dateien bleiben unberuehrt.
 $ErrorActionPreference = 'Stop'
 $appName = 'Vexora Explorer'
+$runKeyPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+$runValueName = 'VexoraExplorer'
+
+# Hilfsskript (Explorer-Ersetzung) laden: lokal neben diesem Skript oder aus dem Repository.
+$helperLocal = @(
+    (Join-Path $PSScriptRoot 'explorer-replacement.ps1'),
+    (Join-Path $PSScriptRoot 'scripts\explorer-replacement.ps1'),
+    (Join-Path $env:TEMP 'VexoraExplorer-explorer-replacement-run.ps1')
+) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+if (-not $helperLocal) {
+    $helperLocal = Join-Path $env:TEMP 'VexoraExplorer-explorer-replacement-run.ps1'
+    try {
+        Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/Max11954/Vexora-Explorer/main/scripts/explorer-replacement.ps1' -OutFile $helperLocal -Headers @{ 'User-Agent' = 'Vexora-Explorer-Setup' }
+    } catch {
+        Write-Host ('Das Deinstallationsskript konnte nicht geladen werden: ' + $_.Exception.Message) -ForegroundColor Red
+        exit 1
+    }
+}
+. $helperLocal
 
 function Remove-PathWithRetry([string]$path, [int]$attempts = 12) {
     for ($i = 1; $i -le $attempts; $i++) {
@@ -27,8 +48,10 @@ try {
         Write-Host '  Vexora Explorer deinstallieren' -ForegroundColor Cyan
         Write-Host '  -------------------------------' -ForegroundColor DarkGray
         Write-Host "  Installationsordner: $InstallDir"
-        Write-Host '  Entfernt werden: Programm, Desktop- und Startmenue-Verknuepfungen, Registry-Eintraege.'
+        Write-Host '  Der normale Windows Explorer wird wiederhergestellt.'
+        Write-Host '  Entfernt werden: Programm, Desktop- und Startmenue-Verknuepfungen, Autostart, Registry-Eintraege.'
         if (-not $KeepSettings) { Write-Host '  Ebenfalls entfernt werden: lokale Einstellungen, Favoriten und zwischengespeicherte Updates.' }
+        Write-Host '  Ihre Dateien und Ordner bleiben unberuehrt.'
         Write-Host ''
         $answer = Read-Host 'Vexora Explorer wirklich deinstallieren? (J/N)'
         if ($answer -notmatch '^(j|ja|y|yes)$') {
@@ -49,6 +72,15 @@ try {
         } catch { }
     }
     Start-Sleep -Milliseconds 700
+
+    # 1b. Windows Explorer wiederherstellen und Autostart entfernen.
+    Restore-VexoraExplorerReplacement
+    try {
+        if (Test-Path -LiteralPath $runKeyPath) {
+            Remove-ItemProperty -Path $runKeyPath -Name $runValueName -ErrorAction SilentlyContinue
+        }
+    } catch { }
+    Write-Host '  Windows Explorer wiederhergestellt.' -ForegroundColor DarkGray
 
     # 2. Verknuepfungen entfernen.
     $desktop = [Environment]::GetFolderPath('Desktop')
@@ -124,7 +156,7 @@ try {
     }
 
     Write-Host ''
-    Write-Host 'Vexora Explorer wurde erfolgreich entfernt.' -ForegroundColor Green
+    Write-Host 'Vexora Explorer wurde erfolgreich entfernt. Der normale Windows Explorer ist wieder aktiv.' -ForegroundColor Green
     if ($KeepSettings) { Write-Host 'Die lokalen Einstellungen wurden auf Wunsch beibehalten.' -ForegroundColor DarkGray }
 } catch {
     Write-Host ''

@@ -6,7 +6,7 @@ Vexora Explorer ist eine WPF-Anwendung auf .NET 8 (`net8.0-windows`) mit dem MVV
 
 ```
 src/VexoraExplorer/
-  App.xaml(.cs)            Start, Theme-Ressourcen, globale Fehlerbehandlung, Startdiagnose
+  App.xaml(.cs)            Start (normal oder --tray im Hintergrund), Theme-Ressourcen, Infobereich-Symbol, Update-Watcher, globale Fehlerbehandlung, Startdiagnose
   GlobalUsings.cs          gemeinsame using-Direktiven (System.IO, System.Net.Http, Models)
   Models/                  Datenmodelle und reine Logik (ohne UI)
     AppInfo.cs             Produkt-, Versions- und Repository-Konstanten
@@ -17,6 +17,7 @@ src/VexoraExplorer/
     FileSystemSorter.cs    Sortierlogik
     OperationModels.cs     Fortschritt und Ergebnis von Dateioperationen
     UpdateModels.cs        Update-Info, Download-Ergebnis, Fortschritt
+    ReleaseNotes.cs        Release-Hinweise (Markdown) in Benachrichtigungstext umwandeln
     ThemePalette.cs        Farbpaletten, Akzentoptionen
     ObservableObject.cs, RangeObservableCollection.cs  Benachrichtigungs-Basis
   Services/                Geschäftslogik, unabhängig von der UI
@@ -30,6 +31,8 @@ src/VexoraExplorer/
     IconService.cs         Datei-/Ordner-/Laufwerkssymbole (Shell-Bilder, Fallbacks)
     ShellService.cs        Standardprogramm öffnen, „Öffnen mit“, Papierkorb, Laufwerke
     UpdateService.cs       GitHub-Updateprüfung, Download, SHA-256, Entpacken, Updater-Start
+    UpdateWatcher.cs       periodische Hintergrundprüfung, meldet jede neue Version genau einmal
+    TrayIcon.cs            Infobereich-Symbol (WinForms NotifyIcon) mit Menü und Windows-Benachrichtigung
     ThemeManager.cs        Laufzeitwechsel Dunkel/Hell/Akzent
     AppLog.cs              lokales Protokoll (nur Datei, keine Telemetrie)
     AppEvents.cs, IDialogService.cs  Entkopplung von UI und Diensten
@@ -71,7 +74,11 @@ Der Test-Runner liegt getrennt unter `tests/VexoraExplorer.Tests` (Konsolen-EXE,
 
 - Release-Assets: `VexoraExplorer-win-x64.zip` und `SHA256SUMS.txt`.
 - Der Installer (`scripts/install.ps1`) und der Deinstaller (`scripts/uninstall.ps1`) sind PowerShell-Skripte, die über `install.bat`/`uninstall.bat` gestartet werden. Beide arbeiten nur im Benutzerkontext (HKCU, `%LOCALAPPDATA%`, `%APPDATA%`).
+- `scripts/install.ps1` ist ein Umschalter: Ist Vexora Explorer bereits installiert, wird der Explorer wiederhergestellt und die App entfernt (Einstellungen bleiben); sonst wird installiert und der Explorer ersetzt.
+- `scripts/explorer-replacement.ps1` enthält die gemeinsame Logik für Explorer-Ersetzung und Wiederherstellung: Sicherung des Originalzustands als JSON, Schreiben der `HKCU\Software\Classes`-Werte (Folder, Directory, Drive, CLSID für „Dieser PC“ und Windows+E), `SHChangeNotify` und das exakte Zurückschreiben bzw. Entfernen selbst angelegter Schlüssel.
 - `scripts/apply-update.ps1` wird mit der App ausgeliefert und tauscht nach dem Beenden die Dateien aus.
+- Automatische Updates: `UpdateWatcher` prüft im Hintergrund (ca. 8 s nach Start, danach alle 6 h) und meldet eine neue Version genau einmal. `App` zeigt die Meldung per `TrayIcon` (WinForms-`NotifyIcon`, Balloon-Tip = Windows-Benachrichtigung) und öffnet bei Klick den Update-Dialog. Der Autostart `--tray` startet die App ohne Fenster im Infobereich.
+- `App.xaml` nutzt `ShutdownMode=OnExplicitShutdown`: Im normalen Modus beendet das Schließen des Hauptfensters die App, im Hintergrundmodus läuft sie mit Infobereich-Symbol weiter, bis „Beenden“ gewählt wird.
 
 ## Threading
 

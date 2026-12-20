@@ -13,7 +13,7 @@
 VexoraExplorer.sln            Solution mit App und Tests
 src/VexoraExplorer/           WPF-App (net8.0-windows)
 tests/VexoraExplorer.Tests/   automatischer Test-Runner (Konsole)
-scripts/                      install.ps1, uninstall.ps1, apply-update.ps1
+scripts/                      install.ps1, uninstall.ps1, explorer-replacement.ps1, apply-update.ps1
 install.bat, uninstall.bat    Startdateien für die Ein-Befehl-Installation/Deinstallation
 docs/                         Dokumentation
 .github/workflows/            CI und Release-Workflow
@@ -41,7 +41,7 @@ Self-contained Release veröffentlichen (wie im Release-Workflow):
 V:\dotnet\dotnet.exe publish src\VexoraExplorer\VexoraExplorer.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o publish
 ```
 
-Das Veröffentlichungsverzeichnis enthält `VexoraExplorer.exe` (Apphost), alle .NET-Bibliotheken, `apply-update.ps1`, `uninstall.bat`, `uninstall.ps1` und `LICENSE`.
+Das Veröffentlichungsverzeichnis enthält `VexoraExplorer.exe` (Apphost), alle .NET-Bibliotheken, `apply-update.ps1`, `uninstall.bat`, `uninstall.ps1`, `explorer-replacement.ps1` und `LICENSE`.
 
 ## Tests
 
@@ -69,6 +69,10 @@ Der Runner arbeitet ohne Testframework, legt temporäre Dateien in `%TEMP%\Vexor
 - Keine externen URLs außer den Update-Endpunkten aufrufen; Downloads immer per SHA-256 prüfen.
 - Keine Telemetrie, keine Zugangsdaten speichern.
 - Die PowerShell-Skripte mit Umlauten als UTF-8 mit BOM speichern (Windows PowerShell 5.1 liest sonst falsch). Batchdateien beginnen mit `chcp 65001 >nul`.
+- Die App nutzt WinForms nur für das Infobereich-Symbol (`TrayIcon.cs`). `UseWindowsForms` ist aktiv, die impliziten WinForms-/Drawing-Usings sind im Projekt aber entfernt, damit WPF-Typen (z. B. `Application`, `MessageBox`, `Button`) eindeutig bleiben; `TrayIcon.cs` importiert WinForms deshalb direkt.
+- `App.xaml` verwendet `ShutdownMode=OnExplicitShutdown`. Das Beenden läuft über `App.ExitApplication()`; im Modus `--tray` bleibt die App ohne Fenster aktiv.
+- Die Explorer-Ersetzung liegt in `scripts/explorer-replacement.ps1` (Funktionen `Enable-VexoraExplorerReplacement`, `Restore-VexoraExplorerReplacement`, `Test-VexoraExplorerReplacement`). Änderungen daran immer mit dem Roundtrip-Test prüfen: aktivieren, Registry vergleichen, wiederherstellen, Registry erneut vergleichen.
+- Neue Update-Hinweise: `Models/ReleaseNotes.cs` (Text aus Markdown) und `Services/UpdateWatcher.cs` (Zeitplan, Duplikatschutz) sind ohne UI testbar; Tests in `ReleaseNotes`/`UpdateWatcher` ergänzen.
 
 ## Versionierung und Release
 
@@ -77,6 +81,7 @@ Der Runner arbeitet ohne Testframework, legt temporäre Dateien in `%TEMP%\Vexor
 3. `dotnet build` und Test-Runner ausführen.
 4. Self-contained Release veröffentlichen, ZIP und `SHA256SUMS.txt` erzeugen.
 5. Tag `vX.Y.Z` pushen. Der Workflow `.github/workflows/release.yml` baut das Paket erneut, legt das Release an (falls nicht vorhanden) und hängt die Assets an. Für das manuelle Release werden die lokal getesteten Dateien über die GitHub-API hochgeladen.
+6. Update-Hinweis prüfen: Eine bereits installierte ältere Version muss die neue Version nach dem Veröffentlichen per Benachrichtigung melden und über den Update-Dialog installieren können.
 
 ## Fehlerdiagnose
 

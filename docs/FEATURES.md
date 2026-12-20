@@ -1,5 +1,21 @@
 # Funktionen
 
+## Windows-Explorer-Ersetzung
+
+- Der Installationsbefehl macht Vexora Explorer zum Datei-Explorer des Benutzerkontos: Ordner, Laufwerke, „Dieser PC“ und Windows+E (Taskleisten-Symbol) öffnen Vexora Explorer statt dem Windows Explorer
+- Der bisherige Registry-Zustand wird vorher gesichert; der normale Windows Explorer wird bei erneutem Ausführen des Installationsbefehls (oder über den Deinstaller) exakt wiederhergestellt
+- Keine Administratorrechte nötig, keine Änderungen an Systemdateien; Desktop, Taskleiste, Systemdialoge, „Öffnen mit“ und Papierkorb bleiben beim Windows Explorer
+- Beim Öffnen mehrerer Ordner (Mehrfachauswahl im Explorer) startet Vexora Explorer mit dem ersten Ordner
+
+## Automatische Updates und Benachrichtigungen
+
+- Hintergrundprüfung gegen GitHub Releases ca. 8 Sekunden nach dem Start und danach alle 6 Stunden (nur öffentliche Release-Daten, keine persönlichen Daten)
+- Windows-Benachrichtigung über das Vexora-Symbol im Infobereich, wenn eine neuere Version auf GitHub veröffentlicht wurde: „Update X.Y.Z verfügbar – Öffnen Sie Vexora Explorer, um das Update zu installieren. Was ist neu: …“
+- Klick auf die Benachrichtigung öffnet Vexora Explorer und den Update-Dialog; jede Version wird nur einmal gemeldet
+- Update-Dialog mit installierter Version, neuer Version, „Was ist neu“ (Release-Hinweise) und manueller Prüfung
+- Download nur von erlaubten GitHub-Adressen, Prüfung per SHA-256, Entpacken in einen Zwischenspeicher, Austausch der Dateien durch `apply-update.ps1` mit Neustart
+- Infobereich-Symbol mit Menü: Vexora Explorer öffnen, Nach Updates suchen, Beenden; Autostart im Hintergrund (`--tray`) nach der Anmeldung
+
 ## Dateien und Ordner
 
 | Funktion | Beschreibung |
@@ -77,5 +93,6 @@
 - Löschen nur nach Bestätigung (Standard); die Einstellung „Bestätigung vor dem Löschen“ kann bewusst deaktiviert werden
 - Systemordner und Systemlaufwerke (z. B. Windows, Programme, Benutzerprofil-Stammordner, Laufwerkswurzel) sind gegen Löschen, Umbenennen, Verschieben und Überschreiben geschützt; das Löschen von Elementen mit Kindern wird nur innerhalb geschützter Grenzen zugelassen
 - Keine Telemetrie, keine Analyse, keine Konten, keine Zugangsdaten, keine Cloud-Anbindung
-- Einzige Netzwerkverbindung: die Update-Prüfung gegen `api.github.com` und der Download von github.com/.githubusercontent.com; Download-Adressen werden auf erlaubte Hosts geprüft und das Paket wird per SHA-256 verifiziert
+- Einzige Netzwerkverbindung: die automatische und manuelle Update-Prüfung gegen `api.github.com` und der Download von github.com/.githubusercontent.com; Download-Adressen werden auf erlaubte Hosts geprüft und das Paket wird per SHA-256 verifiziert
+- Die Explorer-Ersetzung betrifft nur `HKCU` des angemeldeten Benutzers und wird bei erneutem Installationsbefehl bzw. bei der Deinstallation vollständig zurückgenommen
 - Alle Protokolle und Einstellungen bleiben lokal

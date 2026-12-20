@@ -11,11 +11,22 @@ public partial class App : Application
 {
     private DialogService? _dialogs;
     private bool _errorDialogOpen;
+    private bool _trayMode;
+    private bool _shuttingDown;
+    private SettingsService? _settingsService;
+    private ShellService? _shellService;
+    private UpdateService? _updateService;
+    private UpdateWatcher? _watcher;
+    private TrayIcon? _tray;
+    private Window? _mainWindow;
 
+    /// <summary>Startet mit "--tray" ohne Fenster im Infobereich, z. B. für Update-Hinweise nach der Anmeldung.</summary>
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        AppLog.Write($"Startup beginnt. Version={AppInfo.Version}, OS={Environment.OSVersion.VersionString}, Runtime={Environment.Version}");
+        var arguments = e.Args ?? [];
+        _trayMode = arguments.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase));
+        AppLog.Write($"Startup beginnt. Version={AppInfo.Version}, OS={Environment.OSVersion.VersionString}, Runtime={Environment.Version}, Hintergrund={_trayMode}");
 
         try
         {
@@ -32,32 +43,34 @@ public partial class App : Application
             AppEvents.UnhandledException += exception => ShowGlobalError("Unerwarteter Fehler", exception.Message);
             AppEvents.UserMessageRequested += (title, message) => ShowGlobalError(title, message);
 
-            var settingsService = new SettingsService();
-            var settings = settingsService.Load();
+            _settingsService = new SettingsService();
+            var settings = _settingsService.Load();
             AppLog.Write($"Einstellungen geladen. Theme={settings.Theme}, Accent={settings.Accent}");
             ThemeManager.Apply(settings.Theme, settings.Accent);
 
-            var shellService = new ShellService();
-            var updateService = new UpdateService();
-            Window? mainWindow = null;
-            _dialogs = new DialogService(() => mainWindow, updateService, shellService);
+            _shellService = new ShellService();
+            _updateService = new UpdateService();
+            _dialogs = new DialogService(() => _mainWindow, _updateService, _shellService);
 
-            AppLog.Write("Erzeuge ViewModel.");
-            var viewModel = new MainViewModel(
-                settingsService,
-                new FileSystemService(),
-                new FileOperationService(),
-                shellService,
-                new PreviewService(),
-                _dialogs);
+            _tray = new TrayIcon();
+            _tray.OpenRequested += () => Dispatcher.BeginInvoke(new Action(() => OpenMainWindow(null)));
+            _tray.CheckUpdatesRequested += () => Dispatcher.BeginInvoke(new Action(OpenUpdatesFromTray));
+            _tray.ExitRequested += () => Dispatcher.BeginInvoke(new Action(ExitApplication));
 
-            AppLog.Write("Erzeuge Hauptfenster.");
-            mainWindow = new MainWindow(viewModel);
-            _dialogs.AttachOwner(mainWindow);
-            MainWindow = mainWindow;
-            AppLog.Write("Zeige Hauptfenster.");
-            mainWindow.Show();
-            AppLog.Write("Startup abgeschlossen.");
+            _watcher = new UpdateWatcher(_updateService, AppInfo.Version);
+            _watcher.UpdateAvailable += info => Dispatcher.BeginInvoke(new Action(() => OnUpdateAvailable(info)));
+            _watcher.CheckFailed += message => AppLog.Write("Automatische Updateprüfung fehlgeschlagen: " + message);
+            _watcher.Start();
+
+            if (_trayMode)
+            {
+                AppLog.Write("Start im Hintergrund (Infobereich). Updateprüfung läuft.");
+            }
+            else
+            {
+                OpenMainWindow(null);
+                AppLog.Write("Startup abgeschlossen.");
+            }
         }
         catch (Exception ex)
         {
@@ -71,6 +84,71 @@ public partial class App : Application
             }
             Shutdown(1);
         }
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        try { _watcher?.Dispose(); } catch (Exception) { }
+        try { _tray?.Dispose(); } catch (Exception) { }
+        base.OnExit(e);
+    }
+
+    private void OpenMainWindow(string? initialPath)
+    {
+        if (_mainWindow is { IsLoaded: true } existing)
+        {
+            if (existing.WindowState == WindowState.Minimized) existing.WindowState = WindowState.Normal;
+            existing.Activate();
+            existing.Topmost = true;
+            existing.Topmost = false;
+            existing.Focus();
+            return;
+        }
+        if (_settingsService is null || _dialogs is null || _shellService is null) return;
+
+        AppLog.Write("Erzeuge ViewModel und Hauptfenster.");
+        var viewModel = new MainViewModel(
+            _settingsService,
+            new FileSystemService(),
+            new FileOperationService(),
+            _shellService,
+            new PreviewService(),
+            _dialogs);
+
+        var window = new MainWindow(viewModel, initialPath);
+        _mainWindow = window;
+        MainWindow = window;
+        _dialogs.AttachOwner(window);
+        window.Closed += OnMainWindowClosed;
+        window.Show();
+        AppLog.Write("Hauptfenster angezeigt.");
+    }
+
+    private void OnMainWindowClosed(object? sender, EventArgs e)
+    {
+        if (ReferenceEquals(_mainWindow, sender)) _mainWindow = null;
+        if (!_trayMode) ExitApplication();
+    }
+
+    private void OpenUpdatesFromTray()
+    {
+        OpenMainWindow(null);
+        _ = _dialogs?.ShowUpdateAsync();
+    }
+
+    private void OnUpdateAvailable(UpdateInfo info)
+    {
+        AppLog.Write($"Update verfügbar: {info.Version} (installiert: {AppInfo.Version}).");
+        _tray?.ShowUpdateNotification(info);
+    }
+
+    private void ExitApplication()
+    {
+        if (_shuttingDown) return;
+        _shuttingDown = true;
+        try { _watcher?.Dispose(); } catch (Exception) { }
+        try { _tray?.Dispose(); } catch (Exception) { }
+        Shutdown(0);
     }
 
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)

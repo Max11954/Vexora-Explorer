@@ -51,6 +51,7 @@ public partial class UpdateWindow : Window
         DownloadButton.IsEnabled = false;
         DownloadButton.Content = "Herunterladen und installieren";
         NotesBox.Text = string.Empty;
+        NotesHeader.Text = "RELEASE-INFORMATIONEN";
         ProgressText.Visibility = Visibility.Collapsed;
         DownloadProgressBar.Visibility = Visibility.Collapsed;
         StatusTitle.Text = "Suche nach Updates…";
@@ -65,6 +66,7 @@ public partial class UpdateWindow : Window
                 : "Keine Release-Informationen vorhanden.";
             if (result.IsUpdateAvailable && result.Latest is not null)
             {
+                NotesHeader.Text = $"WAS IST NEU IN VERSION {result.Latest.Version}";
                 StatusTitle.Text = $"Version {result.Latest.Version} ist verfügbar";
                 StatusText.Text = $"Installiert: {AppInfo.Version} · Veröffentlicht: {result.Latest.PublishedAt.LocalDateTime:dd.MM.yyyy}";
                 DownloadButton.Content = "Herunterladen und installieren";

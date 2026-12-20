@@ -14,14 +14,16 @@ namespace VexoraExplorer.Views;
 public partial class MainWindow : Window
 {
     private readonly MainViewModel _vm;
+    private readonly string? _initialPath;
     private Point? _dragStartPoint;
     private FileSystemItem? _dragItem;
     private ListBoxItem? _dragContainer;
     private bool _addressEditing;
 
-    public MainWindow(MainViewModel vm)
+    public MainWindow(MainViewModel vm, string? initialPath = null)
     {
         _vm = vm;
+        _initialPath = initialPath;
         DataContext = vm;
         InitializeComponent();
 
@@ -36,9 +38,19 @@ public partial class MainWindow : Window
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
         Loaded -= MainWindow_Loaded;
-        var argument = Environment.GetCommandLineArgs().Skip(1).FirstOrDefault();
+        var argument = _initialPath ?? GetPathArgument();
         await _vm.InitializeAsync(argument);
         FilesList.Focus();
+    }
+
+    private static string? GetPathArgument()
+    {
+        foreach (var raw in Environment.GetCommandLineArgs().Skip(1))
+        {
+            if (string.IsNullOrWhiteSpace(raw) || raw.StartsWith("--", StringComparison.Ordinal)) continue;
+            return raw;
+        }
+        return null;
     }
 
     private void ApplyInitialWindowBounds()
