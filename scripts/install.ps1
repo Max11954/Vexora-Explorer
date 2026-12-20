@@ -81,11 +81,17 @@ try {
     } else {
         Write-Info 'Suche das neueste Release auf GitHub...'
         $headers = @{ 'User-Agent' = 'Vexora-Explorer-Setup'; 'Accept' = 'application/vnd.github+json' }
-        $release = Invoke-RestMethod -Uri $apiUrl -Headers $headers -UseBasicParsing
+        # Bewusst Invoke-WebRequest + ConvertFrom-Json: Invoke-RestMethod liefert in Windows PowerShell 5.1
+        # verschachtelte JSON-Arrays (assets) nicht zuverlaessig als enumerierbare Liste.
+        $apiResponse = Invoke-WebRequest -Uri $apiUrl -Headers $headers -UseBasicParsing
+        $apiText = $apiResponse.Content
+        if ($apiText -is [byte[]]) { $apiText = [System.Text.Encoding]::UTF8.GetString($apiText) }
+        $release = $apiText | ConvertFrom-Json
         $tag = [string]$release.tag_name
         if ($tag) { $version = $tag.TrimStart('v', 'V') }
-        $asset = @($release.assets | Where-Object { $_.name -ieq $assetName }) | Select-Object -First 1
-        $sumAsset = @($release.assets | Where-Object { $_.name -ieq $checksumName }) | Select-Object -First 1
+        $assets = @($release.assets)
+        $asset = @($assets | Where-Object { $_.name -ieq $assetName }) | Select-Object -First 1
+        $sumAsset = @($assets | Where-Object { $_.name -ieq $checksumName }) | Select-Object -First 1
         if (-not $asset) { throw "Im Release $tag wurde kein Paket ($assetName) gefunden." }
         if (-not $sumAsset) { throw "Im Release $tag wurde keine Pruefsummendatei ($checksumName) gefunden." }
 
