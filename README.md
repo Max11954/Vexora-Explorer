@@ -2,7 +2,7 @@
 
 Vexora Explorer ist ein eigenständiger, schlanker Datei-Explorer für Windows 10 und Windows 11 im dunklen Vexora-Cloud-Design. Die App ist mit WPF auf .NET 8 geschrieben. Der Installationsbefehl **ersetzt den normalen Windows Explorer** (Ordner, Laufwerke, „Dieser PC“ und Windows+E öffnen Vexora Explorer). Wird derselbe Befehl noch einmal eingegeben, wird der Windows Explorer wiederhergestellt – es werden keine Dateien gelöscht. Die App prüft im Hintergrund automatisch auf Updates und meldet neue Versionen per Windows-Benachrichtigung.
 
-![Version](https://img.shields.io/badge/Version-1.1.2-2f7df6) ![Plattform](https://img.shields.io/badge/Plattform-Windows%2010%20%7C%2011-2f7df6) ![.NET](https://img.shields.io/badge/.NET-8.0-2f7df6) ![Lizenz](https://img.shields.io/badge/Lizenz-MIT-2f7df6)
+![Version](https://img.shields.io/badge/Version-1.1.3-2f7df6) ![Plattform](https://img.shields.io/badge/Plattform-Windows%2010%20%7C%2011-2f7df6) ![.NET](https://img.shields.io/badge/.NET-8.0-2f7df6) ![Lizenz](https://img.shields.io/badge/Lizenz-MIT-2f7df6)
 
 ## Installation (ein Befehl in CMD)
 
@@ -63,7 +63,7 @@ Die vollständige Liste mit Tastenkürzeln steht in [docs/FEATURES.md](docs/FEAT
 
 ## Release
 
-Aktuelles Release: [Vexora Explorer v1.1.2](https://github.com/Max11954/Vexora-Explorer/releases/latest)
+Aktuelles Release: [Vexora Explorer v1.1.3](https://github.com/Max11954/Vexora-Explorer/releases/latest)
 
 Paket: `VexoraExplorer-win-x64.zip` (self-contained, Windows x64, keine .NET-Installation nötig) mit `SHA256SUMS.txt`.
 

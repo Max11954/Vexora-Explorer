@@ -1,5 +1,11 @@
 # Änderungsverlauf
 
+## 1.1.3 – 2026-12-20
+
+### Fehlerbehebung
+
+- **Windows+E öffnet jetzt auch auf Windows 11 26H2 (Build 26300) Vexora Explorer.** Diese Builds schicken Windows+E direkt an den Windows Explorer und umgehen den `opennewwindow`-Registry-Eintrag. Solange Vexora Explorer den Explorer ersetzt, fängt ein Tastatur-Hook in der App Windows+E ab und öffnet ein neues Vexora-Fenster mit „Dieser PC“ (mehrere Instanzen sind abgesichert, damit nur ein Fenster aufgeht). Auf älteren Builds bleibt der Registry-Eintrag als Rückfallweg bestehen.
+
 ## 1.1.2 – 2026-12-20
 
 ### Verbesserungen

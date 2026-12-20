@@ -18,6 +18,7 @@ public partial class App : Application
     private UpdateService? _updateService;
     private UpdateWatcher? _watcher;
     private TrayIcon? _tray;
+    private WinEHotkey? _winEHotkey;
     private Window? _mainWindow;
 
     /// <summary>Startet mit "--tray" ohne Fenster im Infobereich, z. B. für Update-Hinweise nach der Anmeldung.</summary>
@@ -62,6 +63,24 @@ public partial class App : Application
             _watcher.CheckFailed += message => AppLog.Write("Automatische Updateprüfung fehlgeschlagen: " + message);
             _watcher.Start();
 
+            // Windows+E abfangen, wenn Vexora Explorer den Windows Explorer ersetzt.
+            // Auf neuen Windows-11-Builds (26H2) schickt Windows Win+E direkt an den Explorer
+            // und ignoriert dabei den opennewwindow-Registry-Eintrag.
+            if (ExplorerIntegration.IsReplacementActive())
+            {
+                _winEHotkey = new WinEHotkey(() => Dispatcher.BeginInvoke(new Action(OpenThisPcWindow)));
+                if (_winEHotkey.Start())
+                {
+                    AppLog.Write("Windows+E-Ersatz aktiv (Tastatur-Hook).");
+                }
+                else
+                {
+                    AppLog.Write($"Windows+E-Hook konnte nicht installiert werden (Fehler {_winEHotkey.LastError}).");
+                    _winEHotkey.Dispose();
+                    _winEHotkey = null;
+                }
+            }
+
             if (_trayMode)
             {
                 AppLog.Write("Start im Hintergrund (Infobereich). Updateprüfung läuft.");
@@ -88,6 +107,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        try { _winEHotkey?.Dispose(); } catch (Exception) { }
         try { _watcher?.Dispose(); } catch (Exception) { }
         try { _tray?.Dispose(); } catch (Exception) { }
         base.OnExit(e);
@@ -136,6 +156,32 @@ public partial class App : Application
         _ = _dialogs?.ShowUpdateAsync();
     }
 
+    /// <summary>Öffnet ein neues Vexora-Fenster mit der Ansicht „Dieser PC“ (für Windows+E).</summary>
+    private void OpenThisPcWindow()
+    {
+        try
+        {
+            var exe = Environment.ProcessPath;
+            if (string.IsNullOrWhiteSpace(exe) || !File.Exists(exe))
+            {
+                exe = Path.Combine(AppContext.BaseDirectory, "VexoraExplorer.exe");
+            }
+            if (!File.Exists(exe))
+            {
+                AppLog.Write("Windows+E: VexoraExplorer.exe wurde nicht gefunden.");
+                return;
+            }
+            var startInfo = new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe) ?? AppContext.BaseDirectory };
+            startInfo.ArgumentList.Add("Dieser PC");
+            System.Diagnostics.Process.Start(startInfo)?.Dispose();
+            AppLog.Write("Windows+E: Vexora Explorer (Dieser PC) geöffnet.");
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
+        {
+            AppLog.Write("Windows+E: Start fehlgeschlagen: " + ex.Message);
+        }
+    }
+
     private void OnUpdateAvailable(UpdateInfo info)
     {
         AppLog.Write($"Update verfügbar: {info.Version} (installiert: {AppInfo.Version}).");
@@ -146,6 +192,7 @@ public partial class App : Application
     {
         if (_shuttingDown) return;
         _shuttingDown = true;
+        try { _winEHotkey?.Dispose(); } catch (Exception) { }
         try { _watcher?.Dispose(); } catch (Exception) { }
         try { _tray?.Dispose(); } catch (Exception) { }
         Shutdown(0);

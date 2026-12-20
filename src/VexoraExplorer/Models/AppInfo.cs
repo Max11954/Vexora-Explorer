@@ -4,7 +4,7 @@ namespace VexoraExplorer.Models;
 public static class AppInfo
 {
     public const string ProductName = "Vexora Explorer";
-    public const string Version = "1.1.2";
+    public const string Version = "1.1.3";
     public const string VersionTag = "v" + Version;
     public const string Owner = "Max11954";
     public const string Repository = "Vexora-Explorer";
