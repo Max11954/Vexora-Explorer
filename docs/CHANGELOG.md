@@ -1,5 +1,12 @@
 # Änderungsverlauf
 
+## 1.1.1 – 2026-12-20
+
+### Fehlerbehebungen
+
+- „Dieser PC“ und Windows+E öffnen jetzt direkt die Dieser-PC-Ansicht. Windows übergibt beim Ersetzen des Explorers die CLSID (`::{20D04FE0-3AEA-1069-A2D8-08002B30309D}`, `::{52205fd8-5dfb-447d-801a-d0b52f2e83e1}`) als Argument; diese wird nun erkannt.
+- Automatischer Test-Runner mit 135 Prüfungen.
+
 ## 1.1.0 – 2026-12-20
 
 Vexora Explorer ersetzt jetzt den Windows Explorer und meldet Updates automatisch.

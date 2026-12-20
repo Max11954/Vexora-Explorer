@@ -137,6 +137,9 @@ internal static class Program
         Check(SpecialPaths.Resolve($"  \"{root}\"  ") == root, "Resolve: Anführungszeichen und Leerzeichen");
         Check(SpecialPaths.Resolve("Dieser PC") == SpecialPaths.ThisPc, "Resolve: Dieser PC");
         Check(SpecialPaths.Resolve("shell:MyComputerFolder") == SpecialPaths.ThisPc, "Resolve: shell:MyComputerFolder wird zu Dieser PC");
+        Check(SpecialPaths.Resolve("::{20D04FE0-3AEA-1069-A2D8-08002B30309D}") == SpecialPaths.ThisPc, "Resolve: Dieser-PC-CLSID wird zu Dieser PC");
+        Check(SpecialPaths.Resolve("::{52205fd8-5dfb-447d-801a-d0b52f2e83e1}") == SpecialPaths.ThisPc, "Resolve: Windows+E-CLSID wird zu Dieser PC");
+        Check(SpecialPaths.Resolve("::{645FF040-5081-101B-9F08-00AA002F954E}") == "::{645FF040-5081-101B-9F08-00AA002F954E}", "Resolve: unbekannte CLSID bleibt unveraendert");
         Check(SpecialPaths.Resolve("Netzwerk") == SpecialPaths.Network, "Resolve: Netzwerk");
         Check(SpecialPaths.GetDisplayName(SpecialPaths.ThisPc) == "Dieser PC", "GetDisplayName: Dieser PC");
         Check(SpecialPaths.GetDisplayName(SpecialPaths.RecycleBin) == "Papierkorb", "GetDisplayName: Papierkorb");

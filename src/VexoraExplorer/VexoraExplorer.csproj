@@ -12,10 +12,10 @@
     <RootNamespace>VexoraExplorer</RootNamespace>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.1.0</Version>
-    <FileVersion>1.1.0.0</FileVersion>
-    <AssemblyVersion>1.1.0.0</AssemblyVersion>
-    <InformationalVersion>1.1.0</InformationalVersion>
+    <Version>1.1.1</Version>
+    <FileVersion>1.1.1.0</FileVersion>
+    <AssemblyVersion>1.1.1.0</AssemblyVersion>
+    <InformationalVersion>1.1.1</InformationalVersion>
     <Authors>Vexora</Authors>
     <Company>Vexora</Company>
     <Product>Vexora Explorer</Product>

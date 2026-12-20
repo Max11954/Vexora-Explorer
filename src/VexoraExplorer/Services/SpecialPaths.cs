@@ -63,8 +63,11 @@ public static class SpecialPaths
 
         if (text.Equals(ThisPc, StringComparison.OrdinalIgnoreCase) || text.Equals("Dieser PC", StringComparison.OrdinalIgnoreCase)) return ThisPc;
         if (text.Equals(Network, StringComparison.OrdinalIgnoreCase) || text.Equals("Netzwerk", StringComparison.OrdinalIgnoreCase)) return Network;
-        if (text.Equals("shell:MyComputerFolder", StringComparison.OrdinalIgnoreCase)) return ThisPc;
-        if (text.StartsWith("shell:", StringComparison.OrdinalIgnoreCase)) return text;
+        // "Dieser PC" / Start von Windows+E: Der Explorer uebergibt die CLSID als Argument.
+        if (text.Equals("shell:MyComputerFolder", StringComparison.OrdinalIgnoreCase)
+            || text.Equals("::{20D04FE0-3AEA-1069-A2D8-08002B30309D}", StringComparison.OrdinalIgnoreCase)
+            || text.Equals("::{52205fd8-5dfb-447d-801a-d0b52f2e83e1}", StringComparison.OrdinalIgnoreCase)) return ThisPc;
+        if (text.StartsWith("shell:", StringComparison.OrdinalIgnoreCase) || text.StartsWith("::{", StringComparison.Ordinal)) return text;
         if (text.StartsWith("vexora://", StringComparison.OrdinalIgnoreCase))
             throw new FileOperationException("Unbekannter interner Pfad.");
 
